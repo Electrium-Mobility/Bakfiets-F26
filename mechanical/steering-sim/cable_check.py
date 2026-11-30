@@ -24,12 +24,13 @@ print("bike parts held still:", sorted(static), flush=True)
 
 # Pairs touching on purpose.
 MOUNTED = {("bar disc", "bars"), ("bar spacers", "bars"), ("fork disc", "fork"),
-           ("bar bracket", "frame"), ("fork bracket", "frame")}
+           ("bar bracket", "frame"), ("fork bracket", "frame"),
+           ("top cup", "frame"), ("top cup", "fork"), ("steerer top", "fork")}   # cup and steerer stub: the CAD steerer is 43.8, the real one smaller
 
 
 def touching_on_purpose(a, b):
     pair = {a, b}
-    if pair == {"bar spacers", "bar disc"}:
+    if pair in ({"bar spacers", "bar disc"}, {"fork disc", "steerer top"}, {"top cup", "steerer top"}, {"fork disc", "top cup"}):
         return True
     for side in ("left", "right"):
         for end in ("bar", "fork"):
@@ -39,7 +40,7 @@ def touching_on_purpose(a, b):
     return False
 
 
-STATIC_NEW = {"bar bracket", "fork bracket"} | {f"{s} stop, {e}" for s in ("left", "right") for e in ("bar", "fork")} \
+STATIC_NEW = {"bar bracket", "fork bracket", "top cup"} | {f"{s} stop, {e}" for s in ("left", "right") for e in ("bar", "fork")} \
     | {f"{s} cable, {e}" for s in ("left", "right") for e in ("bar", "fork")} | {"left housing", "right housing"} \
     | {"bar disc"}   # round outside (only holes cut in it), so the same at every angle; the fork disc has the stop tab
 worst = {}

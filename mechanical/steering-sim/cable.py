@@ -7,13 +7,17 @@ Coordinates are from the CAD: x forward, y to the left, z up, mm. Positions here
 riding straight; bar_deg and fork_deg turn the discs (positive = right turn).
 """
 import numpy as np
-from build123d import Cylinder, Plane, Location, Box, Spline, Circle, sweep, Compound, Vector, Align, Axis
+from build123d import Cylinder, Plane, Location, Box, Spline, Circle, sweep, Compound, Vector, Align, Axis, Polygon, extrude, Cone
 from linkage import rotate, unit
 
 # Sizes (mm)
-DISC_R = 60              # outer radius of the disc plates
-GROOVE_R = 55            # cable centre runs at this radius, resting on the core plates
-CORE_R = GROOVE_R - 1.6 / 2   # core plates: the groove bottom, under the cable
+DISC_R = 60              # outer radius of the discs
+# Grooves shaped to print with no supports (28 Nov): 2.2 mm deep, a 2.4 mm floor, one square
+# wall and one wall at 45 deg on the side that would overhang when printing.
+GROOVE_DEPTH, GROOVE_W = 2.2, 2.4
+GROOVE_OFFSET = 3.3      # groove centres this far either side of the disc's middle
+CORE_R = DISC_R - GROOVE_DEPTH    # groove floor, under the cable (57.8)
+GROOVE_R = CORE_R + 1.6 / 2      # cable centre runs at this radius (58.6)
 PLATE_T, CORE_T = 3, 4   # plates and the core plates that make the two grooves
 FORK_PLATES = (PLATE_T, CORE_T, PLATE_T, CORE_T, PLATE_T)   # 17 mm
 # The bar disc has 2 mm outer plates (15 mm in all) to fit between the handlebar arm
@@ -22,7 +26,7 @@ BAR_PLATES = (2, CORE_T, PLATE_T, CORE_T, 2)
 DISC_T = sum(FORK_PLATES)
 BAR_DISC_T = sum(BAR_PLATES)
 CABLE_D, HOUSING_D = 1.6, 5.0
-BAR_SPAN = 70            # free cable from the bar disc to its housing stop (clears the disc)
+BAR_SPAN = 75            # free cable from the bar disc to its housing stop (clears the disc)
 FORK_SPAN = 50           # free cable from the fork disc to its housing stop
 PLATE = 5                # thickness of the stop plates on both brackets
 FERRULE_L = 25           # barrel adjuster and ferrule at a housing stop
@@ -35,7 +39,16 @@ FORK_POINT, FORK_DIR = np.array([693.5, 0.0, 444.5]), unit(np.array([0.468, 0.0,
 
 # Disc centres: under the handlebar arm, and on the steerer above the head tube
 BAR_DISC = BAR_POINT + BAR_DIR * ((BAR_POINT[2] - (-70.75)) / -BAR_DIR[2])
-FORK_DISC = FORK_POINT + FORK_DIR * -100.0
+# Real headset above the head tube (measured 27 Nov: 25 mm in all; the split between cup
+# and collar is guessed from photos). Up the fork axis from FORK_POINT.
+HEAD_TOP = 68.3          # head tube top edge
+CUP_H, CUP_OD = 8, 50    # guess: top headset cup, fixed to the frame
+# The Zitto pinch collar comes off (28 Nov: its single bolt was made for headset preload, not steering torque): the fork disc clamps
+# the steerer itself and sits on the headset's top cover, and the top cap bolt presses on it.
+STEER_D = 28.6           # guess: 1 1/8 in steerer inside the 34 mm collar; measure with the collar off
+STUB_H = 14              # guess: steerer above the top cup
+FORK_S = HEAD_TOP + CUP_H + DISC_T / 2   # fork disc's middle, 84.8 up the axis
+FORK_DISC = FORK_POINT + FORK_DIR * -FORK_S
 Y = np.array([0.0, 1.0, 0.0])
 X = np.array([1.0, 0.0, 0.0])
 
@@ -47,8 +60,7 @@ def in_plane(v, n):
 
 def groove_offset(n, which):
     """Groove centre along the disc axis: lower groove for the right cable, upper for the left."""
-    # groove centres sit half a core plus half the middle plate from the disc's middle
-    return n * ((PLATE_T + CORE_T) / 2 * (1 if which == "left" else -1))
+    return n * (GROOVE_OFFSET * (1 if which == "left" else -1))
 
 
 def ends():
@@ -93,7 +105,7 @@ def housing_points(which):
     start = e["bar_stop"] + e["bar_dir"] * FERRULE_L
     end = e["fork_stop"] + e["fork_dir"] * FERRULE_L
     bx, by, bz = r["bottom"]
-    tx, ty, tz = r["top"]
+    tx, ty, tz = np.array(r["top"]) + FORK_DIR * (100.0 - FORK_S)   # corners found for the disc at 100 up the axis; moved down with it
     return [start, start + e["bar_dir"] * BAR_OUT, np.array([bx, s * by, bz]), np.array([tx, s * ty, tz]),
             end + e["fork_dir"] * r["fork_out"], end]
 
@@ -162,8 +174,8 @@ def min_bend_radius(which, samples=400):
 ANCHOR_DEG = 60          # groove from where the cable leaves the disc back to the anchor, straight ahead
 ANCHOR_R = 46            # anchor hole centre, from the disc axis (hole edge 2.2 mm inside the groove bottom)
 ANCHOR_LEAD = 15         # hole this many degrees further round than where the cable leaves the groove
-ANCHOR_HOLE_D = 12       # a 7 x 8 mm nipple lying flat needs about 10.6; measure the bought part
-ANCHOR_SLOT_W = 2.0      # slot for the 1.6 mm cable, cut into the core plate before stacking
+ANCHOR_HOLE_D = 16       # 16 mm leaves room to fit the nipple by hand; a 7 x 8 mm nipple lying flat needs about 10.6
+ANCHOR_SLOT_W = 2.0      # slot for the 1.6 mm cable from the groove to the hole, as tall as the groove floor
 NIPPLE_D, NIPPLE_L = 7.0, 8.0
 
 
@@ -186,26 +198,31 @@ def anchors(end):
     return out
 
 
-def disc(centre, axis, deg, turn_axis_point, turn_axis, hole_r, plates=FORK_PLATES, mark=True, anchor_pts=()):
-    """Two-groove disc: three plates of radius DISC_R with two smaller core plates between."""
+def disc(centre, axis, deg, turn_axis_point, turn_axis, hole_r, plates=FORK_PLATES, mark=True, anchor_pts=(), flank=1):
+    """Two-groove disc of radius DISC_R and thickness sum(plates). flank is +1 when the 45 deg
+    groove walls face the axis direction (the disc prints with its -axis face on the bed),
+    -1 for the other way round."""
     up = unit(axis)
     thick = sum(plates)
     pl = Plane(origin=tuple(centre - up * thick / 2), z_dir=tuple(up))
-    parts = []
-    z = 0.0
-    for i, (r, t) in enumerate(zip((DISC_R, CORE_R, DISC_R, CORE_R, DISC_R), plates)):
-        parts.append(pl * Cylinder(r, t, align=None).moved(Location((0, 0, z))))
-        z += t
-    body = parts[0]
-    for p in parts[1:]:
-        body = body.fuse(p)
+    body = pl * Cylinder(DISC_R, thick, align=None)
+    for g in (GROOVE_OFFSET, -GROOVE_OFFSET):
+        z0 = thick / 2 + g - GROOVE_W / 2
+        z1 = z0 + GROOVE_W
+        ring = pl * Cylinder(DISC_R + 1, GROOVE_W, align=None).moved(Location((0, 0, z0)))
+        ring = ring.cut(pl * Cylinder(CORE_R, GROOVE_W + 1, align=None).moved(Location((0, 0, z0 - 0.5))))
+        zf = z1 if flank > 0 else z0 - GROOVE_DEPTH
+        wall = pl * Cylinder(DISC_R + 1, GROOVE_DEPTH, align=None).moved(Location((0, 0, zf)))
+        r_lo, r_hi = (CORE_R, DISC_R) if flank > 0 else (DISC_R, CORE_R)
+        wall = wall.cut(pl * Cone(r_lo, r_hi, GROOVE_DEPTH, align=None).moved(Location((0, 0, zf))))
+        body = body.cut(ring.fuse(wall))
     body = body.cut(pl * Cylinder(hole_r, thick + 2, align=None).moved(Location((0, 0, -1))))
     for a in anchor_pts:
         hole_base = a["H"] - up * np.dot(a["H"] - centre, up) - up * (thick / 2 + 1)
         body = body.cut(Plane(origin=tuple(hole_base), z_dir=tuple(up)) * Cylinder(ANCHOR_HOLE_D / 2, thick + 2, align=None))
         v = a["H"] - a["P"]
         slot_pl = Plane(origin=tuple(a["P"] - unit(v) * 3), x_dir=tuple(unit(v)), z_dir=tuple(up))
-        body = body.cut(slot_pl * Box(np.linalg.norm(v) + 3, ANCHOR_SLOT_W, CORE_T + 0.2, align=(Align.MIN, Align.CENTER, Align.CENTER)))
+        body = body.cut(slot_pl * Box(np.linalg.norm(v) + 3, ANCHOR_SLOT_W, GROOVE_W, align=(Align.MIN, Align.CENTER, Align.CENTER)))
     # a mark so the turning shows: a bolt head near the edge
     if not mark:
         return body.rotate(__import__("build123d").Axis(tuple(turn_axis_point), tuple(turn_axis)), deg)
@@ -222,12 +239,13 @@ def cyl_between(p, q, d):
 
 def build(bar_deg, fork_deg, mark=True):
     ab, af = anchors("bar"), anchors("fork")
-    bar_disc = disc(BAR_DISC, -BAR_DIR, bar_deg, BAR_POINT, BAR_DIR, 17.5, BAR_PLATES, mark, ab.values())
-    for c in bar_bolt_centres():                       # M5 bolts up through the handlebar arm
+    bar_disc = disc(BAR_DISC, -BAR_DIR, bar_deg, BAR_POINT, BAR_DIR, 17.5, BAR_PLATES, mark, ab.values(), flank=1)   # prints bottom face down
+    for c in bar_bolt_centres():                       # M6 bolts up through the handlebar arm
         c = rotate(c, BAR_POINT, BAR_DIR, bar_deg)
-        bar_disc = bar_disc.cut(cyl_between(c + BAR_DIR * 20, c - BAR_DIR * 20, 5.5))
-    fork_disc = disc(FORK_DISC, -FORK_DIR, fork_deg, FORK_POINT, FORK_DIR, STEERER_D / 2 + 0.5, FORK_PLATES, mark, af.values())
-    fork_disc = fork_disc.fuse(fork_disc_extras().rotate(Axis(tuple(FORK_POINT), tuple(FORK_DIR)), fork_deg))
+        bar_disc = bar_disc.cut(cyl_between(c + BAR_DIR * 20, c - BAR_DIR * 20, CLAMP_BOLT_D))   # M6 (30 Nov: every bolt on the steering is M6)
+    fork_disc = disc(FORK_DISC, -FORK_DIR, fork_deg, FORK_POINT, FORK_DIR, STEER_D / 2 + FORK_BORE_CLEAR, FORK_PLATES, mark, af.values(), flank=-1)   # prints top face down
+    fork_ax = Axis(tuple(FORK_POINT), tuple(FORK_DIR))
+    fork_disc = fork_disc.fuse(fork_disc_extras().rotate(fork_ax, fork_deg)).cut(fork_disc_cuts().rotate(fork_ax, fork_deg))
     out = {"bar disc": bar_disc, "fork disc": fork_disc}
     e = ends()
     for which in ("left", "right"):
@@ -257,6 +275,17 @@ MAIN_TUBE_R = 22.2       # main tube, 44.4 mm across, centred on y = 0, z = 0
 HEAD_TUBE_R = 23.05      # head tube, 46.1 mm across, bare from 30 to 65 mm up the fork axis
 CLAMP_T = 5.8            # wall of the clamp rings
 ARM_BOTTOM_Z = -61.2     # underside of the handlebar arm
+BAR_BRACKET_T = 10       # handlebar bracket thickness along x: plate, post, clamp ring and lugs alike
+FORK_BASE_BOTTOM, FORK_BASE_TOP = 42, 56   # fork bracket base plate, up the axis: bottom flush with the clamp ring's
+FINGER_CHAMFER = 16      # legs of the chamfer inside each upright (top 72 up the axis, under the 75.5 hub face)
+
+
+def prism(origin, u_dir, v_dir, pts, length):
+    """Triangle (or polygon) with corners pts in (u, v) about origin, run length along u x v."""
+    u, v = unit(np.array(tuple(u_dir), float)), unit(np.array(tuple(v_dir), float))
+    w = np.cross(u, v)
+    pl = Plane(origin=tuple(origin), x_dir=tuple(u), z_dir=tuple(w))
+    return extrude(pl * Polygon(*pts, align=None), amount=length, dir=tuple(w))   # dir given: the face normal flips with winding
 
 
 def box_between(lo, hi, plane=Plane.XY):
@@ -267,42 +296,58 @@ def box_between(lo, hi, plane=Plane.XY):
 def bar_bracket():
     """Stop plate across the bike just ahead of the bar disc, hung from a two-piece clamp
     on the main tube by a post up the middle. Right of centre the plate stays below the
-    handlebar arm, which sweeps that side; the left stop gets a taller boss."""
+    handlebar arm, which sweeps that side; the left stop gets a taller boss. Every piece
+    spans the same BAR_BRACKET_T along x, so both halves print flat on a side face."""
     e = ends()
     x1 = min(e["left"]["bar_stop"][0], e["right"]["bar_stop"][0])
-    x0 = x1 - PLATE
+    x0 = x1 - BAR_BRACKET_T
     zl, zr = e["left"]["bar_stop"][2], e["right"]["bar_stop"][2]
     body = box_between((x0, -63, zr - 8), (x1, 63, ARM_BOTTOM_Z - 2.8))        # cross plate
     body = body.fuse(box_between((x0, 45, zl - 4), (x1, 63, zl + 8)))           # left boss
     body = body.fuse(box_between((x0, -12, ARM_BOTTOM_Z - 3), (x1, 12, -MAIN_TUBE_R - 3)))  # post
-    ring_pl = Plane(origin=(x0 - 2.5, 0, 0), z_dir=(1, 0, 0))
-    ring = ring_pl * Cylinder(MAIN_TUBE_R + CLAMP_T, 10, align=None)
-    body = body.fuse(ring)
+    ring_pl = Plane(origin=(x0, 0, 0), z_dir=(1, 0, 0))
+    body = body.fuse(ring_pl * Cylinder(MAIN_TUBE_R + CLAMP_T, BAR_BRACKET_T, align=None))
+    top = ARM_BOTTOM_Z - 2.8                                                     # top of the cross plate
+    for s in (1, -1):
+        # post into cross plate, 8 mm legs (the right one stays below the arm's sweep, which is further out)
+        body = body.fuse(prism((x0, 0, 0), Y, (0, 0, 1), [(s * 11.5, top - 0.5), (s * 20, top - 0.5), (s * 11.5, top + 8)], BAR_BRACKET_T))
+        # post into clamp ring: ends on the ring's outside, clear of the tube bore
+        body = body.fuse(prism((x0, 0, 0), Y, (0, 0, 1), [(s * 11.5, -34), (s * 11.5, -24), (s * 20, -19.5)], BAR_BRACKET_T))
     for s in (1, -1):                                                            # clamp bolt lugs
-        body = body.fuse(box_between((x0 - 2.5, min(s * 26, s * 36), -4), (x0 + 7.5, max(s * 26, s * 36), 4)))
-    body = body.cut(ring_pl * Cylinder(MAIN_TUBE_R, 12, align=None).moved(Location((0, 0, -1))))
+        body = body.fuse(box_between((x0, min(s * 26, s * 36), -4), (x1, max(s * 26, s * 36), 4)))
+    body = body.cut(ring_pl * Cylinder(MAIN_TUBE_R, BAR_BRACKET_T + 2, align=None).moved(Location((0, 0, -1))))
+    xm = (x0 + x1) / 2
     for s in (1, -1):                                                            # M6 clamp bolts, vertical
-        body = body.cut(cyl_between(np.array([x0 + 2.5, s * 31, -10]), np.array([x0 + 2.5, s * 31, 10]), CLAMP_BOLT_D))
+        body = body.cut(cyl_between(np.array([xm, s * 31, -10]), np.array([xm, s * 31, 10]), CLAMP_BOLT_D))
     for which in ("left", "right"):                                              # cable holes
         p = e[which]["bar_stop"]
-        body = body.cut(cyl_between(p - X * (PLATE + 1), p + X, 3))
+        body = body.cut(cyl_between(p - X * (BAR_BRACKET_T + 1), p + X, 3))
     return body
 
 
 def fork_bracket():
-    """Clamp ring on the bare top of the head tube, a plate forward from it, and two
-    uprights beside the fork disc that hold the stops 50 mm out to each side."""
-    up = -FORK_DIR
-    fwd = in_plane(X, up)
-    pl = Plane(origin=tuple(FORK_POINT), x_dir=tuple(fwd), z_dir=tuple(up))   # local (forward, y, up the axis)
-    body = pl * Cylinder(HEAD_TUBE_R + CLAMP_T, 18, align=None).moved(Location((0, 0, 42)))
-    body = body.fuse(box_between((20, -50, 52), (68, 50, 58), pl))              # base plate
+    """Clamp ring on the bare top of the head tube (one M6 pinch bolt at the back), a base
+    plate forward from it, and two uprights beside the fork disc that hold the stops 50 mm
+    out to each side. The ring, its bolt lug, the base plate and both uprights all start
+    from the same bottom face (42 mm up the axis), so the part prints flat on that face.
+    A chamfer fills the inside corner where an upright meets the base."""
+    pl = fork_plane()
+    lo, hi = FORK_BASE_BOTTOM, FORK_BASE_TOP
+    body = pl * Cylinder(HEAD_TUBE_R + CLAMP_T, 18, align=None).moved(Location((0, 0, lo)))
+    body = body.fuse(box_between((20, -50, lo), (68, 50, hi), pl))               # base plate
+    body = body.fuse(box_between((-38, -10, lo), (-26, 10, lo + 18), pl))        # clamp bolt lug
+    for s in (1, -1):                                                            # base plate into ring
+        body = body.fuse(prism(pl.from_local_coords((0, 0, lo)), pl.x_dir, pl.y_dir,
+                               [(20.5, s * 20), (20.5, s * 36), (8, s * 26)], hi - lo))
+    yz = Plane(origin=tuple(pl.from_local_coords((68, 0, 0))), x_dir=tuple(pl.y_dir), z_dir=tuple(pl.x_dir))
     for s in (1, -1):
-        body = body.fuse(box_between((46, min(s * 45, s * 50), 52), (68, max(s * 45, s * 50), 116), pl))
-    body = body.fuse(box_between((-38, -10, 42), (-26, 10, 60), pl))             # clamp bolt lug
+        body = body.fuse(box_between((46, min(s * 45, s * 50), lo), (68, max(s * 45, s * 50), FINGER_TOP), pl))
+        # chamfer in the inside corner: a triangle in the (y, up) plane, run from x 68 back to 46
+        tri = Polygon((s * 45.5, hi - 0.5), (s * (45 - FINGER_CHAMFER - 0.5), hi - 0.5), (s * 45.5, hi + FINGER_CHAMFER + 0.5), align=None)
+        body = body.fuse(extrude(yz * tri, amount=22, dir=tuple(-pl.x_dir)))   # dir given: the face normal flips with s
     body = body.cut(pl * Cylinder(HEAD_TUBE_R, 40, align=None).moved(Location((0, 0, 30))))
-    body = body.cut(box_between((-40, -1, 40), (-HEAD_TUBE_R + 1, 1, 62), pl))       # pinch slit at the back
-    a, b = pl.from_local_coords((-32, -15, 51)), pl.from_local_coords((-32, 15, 51))
+    body = body.cut(box_between((-40, -1, lo - 2), (-HEAD_TUBE_R + 1, 1, lo + 20), pl))   # pinch slit at the back
+    a, b = pl.from_local_coords((-32, -15, lo + 9)), pl.from_local_coords((-32, 15, lo + 9))
     body = body.cut(cyl_between(np.array([a.X, a.Y, a.Z]), np.array([b.X, b.Y, b.Z]), CLAMP_BOLT_D))   # M6 pinch bolt
     e = ends()
     for which in ("left", "right"):
@@ -324,13 +369,23 @@ def bar_spacers(bar_deg):
     return out[0].fuse(out[1])
 
 
-# Printed-part features. The fork disc carries its own clamp hub (it grips the
-# steerer below the disc) and the steering stop: a tab on its top face that meets
-# the fork bracket's uprights a little past 35 deg either way.
-HUB_OD, HUB_H = 64, 16          # clamp hub under the fork disc; its two M6 bolts sit side by side, 14 mm apart
+# Printed-part features. The fork disc clamps the steerer like a stem (two M6 across a slit)
+# and carries the steering stop: a tab flush with its top face that meets the fork
+# bracket's uprights a little past 35 deg either way.
 CLAMP_BOLT_D = 6.4              # M6 clearance
-STOP_TAB_W, STOP_TAB_T = 14, 6  # stop tab width and thickness
+STOP_TAB_W = 14                 # stop tab width; it runs from the top plate's underside to the cap's top, 6 mm
+FORK_CAP_T = 3                  # layer on top of the fork disc, flush with the stop tab
+FORK_SLIT_W = 3                 # clamp slit through the whole fork disc; the bore needs only 1.3 mm of it to close
+FORK_BORE_CLEAR = 0.2           # radial clearance on the steerer (29.0 mm bore on a 28.6 mm steerer)
+CLAMP_BOLT_X = (-34, -48)       # two M6 clamp bolts across the slit, local x
+CLAMP_BOLT_UP = 10              # clamp bolts through the middle of the 20 mm disc
+CLAMP_FACE_Y = 14               # head and nut bear 14 mm either side of the slit (28 mm of plastic clamped, M6 x 35 or 40 with nut)
+HEAD_HOLE_D = 13                # counterbore from the rim for an M6 socket head on a 12 mm washer, and the hex key; 3.5 mm of plastic above and below
+NUT_AF = 10.4                   # hex channel for an M6 nut (10 mm across flats) from the other side of the rim
+EDGE_CHAMFER = 1                # chamfer on the bottom face's outer edge (1 mm: the lower groove's 45 deg wall ends 1.8 mm from that face)
 STOP_TAB_R = 65                 # how far the tab reaches from the steering axis: meets the bracket at 37.5 deg
+FORK_TOP = FORK_S + DISC_T / 2 + FORK_CAP_T   # fork disc top face, 96.3 up the axis
+FINGER_TOP = FORK_TOP + 4.7     # fork bracket uprights end here, 101
 
 
 def fork_plane():
@@ -339,24 +394,72 @@ def fork_plane():
 
 
 def fork_disc_extras():
-    """Clamp hub and stop tab for the fork disc, straight ahead. The hub is split at the
-    back and closed by two M6 bolts across a lug."""
+    """Cap and stop tab for the fork disc, straight ahead. The cap makes the top face flat
+    with the tab flush, so the disc prints top face down."""
     pl = fork_plane()
-    s0 = 100 - DISC_T / 2                       # underside of the fork disc, up the axis
-    hub = pl * Cylinder(HUB_OD / 2, HUB_H + 0.5, align=None).moved(Location((0, 0, s0 - HUB_H)))
-    hub = hub.fuse(box_between((-55, -10, s0 - HUB_H), (-26, 10, s0 + 0.5), pl))
-    hub = hub.cut(pl * Cylinder(STEERER_D / 2 + 0.3, 60, align=None).moved(Location((0, 0, s0 - HUB_H - 5))))
-    hub = hub.cut(box_between((-57, -1, s0 - HUB_H - 1), (-STEERER_D / 2 + 1, 1, s0), pl))      # split
-    for f in (-34, -48):
-        a, b = pl.from_local_coords((f, -15, s0 - HUB_H / 2)), pl.from_local_coords((f, 15, s0 - HUB_H / 2))
-        hub = hub.cut(cyl_between(np.array([a.X, a.Y, a.Z]), np.array([b.X, b.Y, b.Z]), CLAMP_BOLT_D))
-    top = 100 + DISC_T / 2
-    tab = box_between((40, -STOP_TAB_W / 2, top - 0.5), (STOP_TAB_R, STOP_TAB_W / 2, top + STOP_TAB_T), pl)
-    return hub.fuse(tab)
+    top = FORK_S + DISC_T / 2
+    cap = pl * Cylinder(DISC_R, FORK_CAP_T + 0.5, align=None).moved(Location((0, 0, top - 0.5)))
+    tab = box_between((40, -STOP_TAB_W / 2, top - PLATE_T), (STOP_TAB_R, STOP_TAB_W / 2, top + FORK_CAP_T), pl)
+    out = cap.fuse(tab)
+    out = out.cut(pl * Cylinder(STEER_D / 2 + FORK_BORE_CLEAR, 200, align=None))
+    for a in anchors("fork").values():                  # anchor holes run through the cap too
+        h = pl.to_local_coords(Vector(*a["H"]))
+        out = out.cut(pl * Cylinder(ANCHOR_HOLE_D / 2, 20, align=None).moved(Location((h.X, h.Y, top - 5))))
+    return out
+
+
+def fork_disc_cuts():
+    """Everything cut from the fork disc at the back, straight ahead: the clamp slit through
+    the whole disc, the two M6 clamp bolts with a counterbore and a nut channel out of the rim, and
+    chamfers on the bottom edge and both ends of the bore. The cables never wrap past
+    95 deg from the front, so none of this meets them."""
+    pl = fork_plane()
+    bot = FORK_S - DISC_T / 2
+    r_bore = STEER_D / 2 + FORK_BORE_CLEAR
+    cuts = box_between((-DISC_R - 2, -FORK_SLIT_W / 2, bot - 1), (-r_bore + 1, FORK_SLIT_W / 2, FORK_TOP + 1), pl)
+    zb = bot + CLAMP_BOLT_UP
+    y_dir = np.array(tuple(pl.y_dir))
+    for f in CLAMP_BOLT_X:
+        def at(y):
+            v = pl.from_local_coords((f, y, zb))
+            return np.array([v.X, v.Y, v.Z])
+        # M6 clearance across the slit, then from the rim on the +y side a counterbore for the
+        # head and the hex key, and on the -y side a hex channel the nut slides down and
+        # cannot turn in. Both open out of the rim, so the bolt goes in straight from outside.
+        cuts = cuts.fuse(cyl_between(at(-CLAMP_FACE_Y - 1), at(CLAMP_FACE_Y + 1), CLAMP_BOLT_D))
+        cuts = cuts.fuse(cyl_between(at(CLAMP_FACE_Y), at(DISC_R + 5), HEAD_HOLE_D))
+        # teardrop top: the disc prints top face down, so "up" in the print is down the
+        # steering axis (local -z); 45 deg sides up to a 5 mm flat, so the hole needs no support
+        r = HEAD_HOLE_D / 2
+        w = r * (np.sqrt(2) - 1)
+        tip_pl = Plane(origin=tuple(at(CLAMP_FACE_Y)), x_dir=tuple(pl.x_dir), z_dir=tuple(y_dir))   # plane's v axis is local -z
+        tip = [(-r / np.sqrt(2), r / np.sqrt(2) - 0.3), (r / np.sqrt(2), r / np.sqrt(2) - 0.3), (w, r), (-w, r)]
+        cuts = cuts.fuse(extrude(tip_pl * Polygon(*tip, align=None), amount=DISC_R + 5 - CLAMP_FACE_Y, dir=tuple(y_dir)))
+        r_hex = NUT_AF / np.sqrt(3)                 # corner radius; corners point along x, flats face up and down
+        hex_pts = [(r_hex * np.cos(np.radians(a)), r_hex * np.sin(np.radians(a))) for a in range(0, 360, 60)]
+        hex_pl = Plane(origin=tuple(at(-CLAMP_FACE_Y)), x_dir=tuple(pl.x_dir), z_dir=tuple(-y_dir))
+        cuts = cuts.fuse(extrude(hex_pl * Polygon(*hex_pts, align=None), amount=DISC_R + 5 - CLAMP_FACE_Y, dir=tuple(-y_dir)))
+    edge = pl * Cylinder(DISC_R + 1, EDGE_CHAMFER + 1, align=None).moved(Location((0, 0, bot - 1)))
+    edge = edge.cut(pl * Cone(DISC_R - EDGE_CHAMFER - 1, DISC_R + 1, EDGE_CHAMFER + 2, align=None).moved(Location((0, 0, bot - 1))))
+    cuts = cuts.fuse(edge)
+    for z0, r0, r1 in ((bot - 0.01, r_bore + 1, r_bore - 0.01), (FORK_TOP - 1, r_bore - 0.01, r_bore + 1)):
+        cuts = cuts.fuse(pl * Cone(r0, r1, 1.01, align=None).moved(Location((0, 0, z0))))
+    return cuts
+
+
+def headset(fork_deg):
+    """The bike's top headset cup (fixed to the frame), and what turns with the fork above
+    it: the steerer stub and the top cap on the fork disc. Sizes guessed until measured."""
+    pl = fork_plane()
+    cup = pl * Cylinder(CUP_OD / 2, CUP_H, align=None).moved(Location((0, 0, HEAD_TOP)))
+    cup = cup.cut(pl * Cylinder(STEER_D / 2 + 0.5, 40, align=None).moved(Location((0, 0, HEAD_TOP - 1))))
+    stub = pl * Cylinder(STEER_D / 2, CUP_H + STUB_H + 10, align=None).moved(Location((0, 0, HEAD_TOP - 10)))
+    stub = stub.fuse(pl * Cylinder(17, 4, align=None).moved(Location((0, 0, FORK_TOP))))       # top cap
+    return cup, stub.rotate(Axis(tuple(FORK_POINT), tuple(FORK_DIR)), fork_deg)
 
 
 def bar_bolt_centres():
-    """Two M5 bolts join the handlebar disc to the handlebar arm, on the arm's centreline
+    """Two M6 bolts join the handlebar disc to the handlebar arm, on the arm's centreline
     25 and 45 mm from the post (straight ahead)."""
     up = -BAR_DIR
     side = in_plane(Y, up)
@@ -367,5 +470,6 @@ def build_all(bar_deg, fork_deg, mark=True):
     out = build(bar_deg, fork_deg, mark)
     out["bar bracket"] = bar_bracket()
     out["fork bracket"] = fork_bracket()
+    out["top cup"], out["steerer top"] = headset(fork_deg)
     out["bar spacers"] = bar_spacers(bar_deg)
     return out
