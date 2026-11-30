@@ -1,0 +1,113 @@
+# Cable steering, printed parts
+
+Five printed parts hold the [cable steering](../../../docs/steering/cable/README.md) on the bike: two discs with cable grooves and three clamps. Everything prints in PETG with supports off, and seven M6 bolts hold it all on.
+
+![The five parts. Top row: as they sit on the bed. Bottom row: from below, with the face on the bed in blue](../../../docs/steering/cable/images/print-faces.png)
+
+*Top row: the parts as they sit on the print bed. Bottom row: the same parts from below, with the face on the bed in blue.*
+
+## Measure before printing the fork disc
+
+The fork disc clamps the fork steerer, and its bore still comes from a guess. Lift the black Zitto collar off the top of the head tube and measure these with calipers:
+
+| What to measure | Guess in the model | Name in `cable.py` |
+| --- | --- | --- |
+| Steerer outside diameter | 28.6 mm (1 1/8 in) | `STEER_D` |
+| Steerer height above the top headset cup | 14 mm | `STUB_H` |
+| Top headset cup height above the head tube | 8 mm | `CUP_H` |
+| Top headset cup outside diameter | 50 mm | `CUP_OD` |
+
+If a number differs from the guess, change it in `cable.py` and export the files again (see [Change a size](#change-a-size)). The fork disc grips about 1 mm of size difference, so a wrong steerer size means a reprint.
+
+The other four parts are ready to print as they are. Measured on 27 Nov and already in the model: head tube 46 mm, main tube 44 mm. The kickstand exists only in the CAD, so the handlebar disc has room below it.
+
+## Files
+
+| Where | What it holds |
+| --- | --- |
+| [`print/`](print) | The five STL files, already turned onto the face they print on |
+| [`step/`](step) | The same five parts as STEP files, to open in SolidWorks or Fusion |
+| [`mechanical/steering-sim`](../../steering-sim/README.md) | The code behind every part, and the checks |
+| [`cable_parts.step`](../../steering-sim/cable_parts.step) | Every new part in place on the bike, steering straight ahead, in the main assembly's coordinates |
+
+## Print
+
+| File | Size (mm) | Plastic | Face on the bed |
+| --- | --- | --- | --- |
+| `fork-disc.stl` | 125 x 120 x 20 | 183 cm³, about 230 g | Top face. The stop tab sits flush with it |
+| `handlebar-disc.stl` | 120 x 120 x 15 | 143 cm³, about 180 g | Bottom face |
+| `fork-bracket.stl` | 106 x 100 x 59 | 101 cm³, about 130 g | The flat bottom face, shared by the clamp ring and the uprights |
+| `handlebar-bracket-lower.stl` | 126 x 81 x 10 | 37 cm³, about 50 g | A side face |
+| `handlebar-bracket-clamp-cap.stl` | 72 x 28 x 10 | 5 cm³, about 6 g | A side face |
+
+The masses assume full infill in PETG (1.27 g/cm³), so a normal print weighs less.
+
+- Use PETG, 0.2 mm layers, 4 walls and 40 % infill, with supports off.
+- Print every file the way it comes. All five already lie on their print face.
+- Every overhang leans 45° or less. The cable grooves have one square wall and one 45° wall, and the bolt channels in the fork disc have pointed or flat tops.
+- Printed holes come out about 0.2 mm small. If the fork disc goes onto the steerer tight, sand or ream the bore.
+
+![Section through both disc rims as printed. The grooves have a flat step below and a 45° wall above](../../../docs/steering/cable/images/groove-section.png)
+
+## Hardware
+
+| Part | Qty | Goes in |
+| --- | --- | --- |
+| M6 x 40 socket head bolt, class 8.8 | 5 | Fork disc clamp and fork bracket pinch bolt (3), handlebar disc to the handlebar arm (2) |
+| M6 x 20 socket head bolt, class 8.8 | 2 | Handlebar bracket clamp |
+| M6 nylon lock nut | 7 | One on every bolt |
+| M6 washer, 12 mm across | 12 | Under the bolt heads and nuts, and stacked 2.3 mm thick between the handlebar disc and the arm |
+
+Tighten the two fork disc clamp bolts to 3 to 3.5 N·m. Snug the rest to 2 to 3 N·m. Harder tightening crushes the plastic.
+
+The cables, housings and barrel adjusters are in the [buy list](../../../docs/steering/cable/README.md#buy-list) on the design page.
+
+## Assemble
+
+Set the handlebars and the front wheel straight ahead before fitting anything, and keep them there until both cables are tight.
+
+**Fork end**
+
+1. Undo the bolt in the black Zitto collar on top of the head tube and lift the collar off. Keep its top cap and the bolt through its middle.
+2. Slide the fork disc onto the steerer with the stop tab pointing forward, until it sits on the headset's top cover. Put the top cap on the disc and tighten its bolt until the fork turns freely with zero play in the headset.
+3. Drop an M6 nut into a hex channel on the rim of the disc. Push a washer and an M6 x 40 bolt into the round hole on the other side of the rim, through the slit and into the nut. Fit the second bolt the same way, then tighten both to 3 to 3.5 N·m with a long hex key.
+
+![The two clamp bolts in the fork disc, seen through the disc](../../../docs/steering/cable/images/fork-clamp-bolts.png)
+
+4. Close the fork bracket ring round the head tube below the cup, with the slit to the back and the uprights on both sides of the disc's front edge. Tighten its pinch bolt.
+
+**Handlebar end**
+
+5. Drill two 6.5 mm holes through the handlebar arm on its centreline, 25 mm and 45 mm from the post centre.
+6. Bolt the handlebar disc under the arm with two M6 x 40 bolts, nuts on top of the arm and a 2.3 mm stack of washers between the disc and the arm.
+7. Close the handlebar bracket round the main tube just in front of the disc, cap on top, with the two M6 x 20 bolts.
+
+![The handlebar disc bolted under the handlebar arm](../../../docs/steering/cable/images/handlebar-mount.png)
+
+**Cables**
+
+8. Push the cable's free end into a handlebar disc anchor hole, out through the 2 mm slot and into the groove. Pull until the barrel nipple drops into the 16 mm hole and seats against the slot end. Lay the cable in its groove round to the side of the disc, then forward through the stop plate.
+9. On both stops, put a penny washer against the plastic, then the ferrule, then the housing with its inline adjuster. Route the housing under the main tube, up in front of the cargo box and into the fork stop.
+10. On the fork end, run the cable through the stop and round 60° of groove to the anchor slot. Push the end through the slot into the anchor hole, pull it hand tight, fit the screw-on nipple 5 mm past the slot, trim the tail and pull the cable back until the nipple seats. The left cable uses the upper groove on both discs, and the right cable the lower one.
+11. Turn both inline adjusters out until the handlebars move the wheel with zero free play. Tighten both by the same amount. If the handlebars sit off centre, turn one adjuster in and the other out by the same amount.
+
+Then run the tests on the [design page](../../../docs/steering/cable/README.md#testing-before-riding) before riding.
+
+## Change a size
+
+Every size sits near the top of [`cable.py`](../../steering-sim/cable.py). After changing one, run these in `mechanical/steering-sim`:
+
+```
+.venv\Scripts\python export_prints.py
+.venv\Scripts\python export_steps.py
+.venv\Scripts\python overhang_check.py
+.venv\Scripts\python stop_check.py
+```
+
+`export_prints.py` writes the STL files to `step\print` and `export_steps.py` writes the STEP files to `step\print_step`. Copy both sets into this folder with the names used here. `overhang_check.py` lists every face steeper than 45°, and `stop_check.py` finds the angle where the stop tab meets the fork bracket. The full clearance check, `cable_check.py`, takes about 15 minutes.
+
+## Still open
+
+- The steerer and top cup sizes above, before the fork disc goes on the printer.
+- The handlebar arm. The nut on the bolt nearest the post sits 3.5 mm from the post in the CAD, and the bike has a wider black part under its lower headset cup. If the nut hits it, drill both holes further out along the arm, for example 35 mm and 50 mm, and drill the disc to match.
+- Strength. The clamp numbers come from a hand calculation: about 1250 N per bolt to hold a 50 N·m kerb hit through the fork disc. The hang test on the design page confirms it on the bike.

@@ -60,6 +60,7 @@ Parts that get 3D printed, each with the script that makes it and STLs ready for
 
 | Folder | What it is |
 | --- | --- |
+| [`cable-steering/`](print-2026/cable-steering/) | Two grooved discs and three clamps for the cable steering. Five parts, seven M6 bolts, supports off |
 | [`rear-light/`](print-2026/rear-light/) | Housing, clear diffuser, end cap and seat-tube clamp for the 36-LED back bar. Four parts, four M3 screws |
 
 ## Gaps
