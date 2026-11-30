@@ -24,7 +24,7 @@ def stripe(centre, up, thick):
         np.cross([1, 0, 0], fwd) if np.linalg.norm(np.cross([1, 0, 0], fwd)) > 1e-6 else [0, 0, 1],
         np.degrees(np.arccos(np.clip(np.dot([1, 0, 0], fwd), -1, 1))), point=c)
 meshes["bar stripe"] = stripe(K.BAR_DISC, -K.BAR_DIR, K.BAR_DISC_T)
-meshes["fork stripe"] = stripe(K.FORK_DISC, -K.FORK_DIR, K.DISC_T)
+meshes["fork stripe"] = stripe(K.FORK_DISC, -K.FORK_DIR, K.DISC_T + 2 * K.FORK_CAP_T)   # on the 3 mm top layer
 TURNS_WITH_BARS = ("bar disc", "bar spacers", "bar stripe")
 
 
@@ -35,6 +35,8 @@ def frame(p, a):
             m.rotate_vector(K.BAR_DIR, a - SAVED_BAR, point=K.BAR_POINT, inplace=True)
         if name in ("wheel", "fork"):
             m.rotate_vector(K.FORK_DIR, a - SAVED_FORK, point=K.FORK_POINT, inplace=True)
+        if name == "fork":          # the CAD steerer is too fat and too tall: cut it at the head tube top
+            m = m.clip(normal=tuple(-K.FORK_DIR), origin=tuple(K.FORK_POINT - K.FORK_DIR * K.HEAD_TOP))
         p.add_mesh(m, smooth_shading=True, **RC.STYLE[name])
     for name, m in meshes.items():
         m = m.copy()

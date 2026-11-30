@@ -9,7 +9,7 @@ from current_design import SAVED_BAR, SAVED_FORK
 
 pv.OFF_SCREEN = True
 P = R.P
-bike = {k: v for k, v in R.base.items() if k != "fork arm"}
+bike = {k: v for k, v in R.base.items() if k not in ("fork arm", "kickstand")}   # the real bike has no kickstand (27 Nov)
 STYLE = dict(R.STYLE)
 STYLE["stopper bracket"] = dict(color="#7a7a7a")
 STYLE["bumpers"] = dict(color="#333333")
@@ -24,6 +24,10 @@ def colour(name):
         return "#111111"
     if "bracket" in name:
         return "#d62728"
+    if "clamp" in name:
+        return "#7b1fa2"
+    if name in ("top cup", "steerer top"):
+        return "#2b2b2b"
     if "stop" in name:
         return "#c0c0c0"
     return "#8c8c8c"
@@ -36,6 +40,10 @@ def scene(p, a):
             m.rotate_vector(K.BAR_DIR, a - SAVED_BAR, point=K.BAR_POINT, inplace=True)
         if name in ("wheel", "fork"):
             m.rotate_vector(K.FORK_DIR, a - SAVED_FORK, point=K.FORK_POINT, inplace=True)
+        if name == "fork":
+            # The CAD steerer is 43.8 mm across and too tall; the real bike has a short
+            # steerer stub (drawn as "steerer top"), so cut it at the head tube top.
+            m = m.clip(normal=tuple(-K.FORK_DIR), origin=tuple(K.FORK_POINT - K.FORK_DIR * K.HEAD_TOP))
         p.add_mesh(m, smooth_shading=True, **STYLE[name])
     for name, shape in K.build_all(a, a).items():
         if "housing" in name:

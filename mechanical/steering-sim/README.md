@@ -45,24 +45,33 @@ The code reads the bike from `step\f26bakfiets_main_asm.step`. Make this file by
 
 ## Cable
 
+The print files and the build steps are in [`mechanical/print-2026/cable-steering`](../print-2026/cable-steering/README.md). The scripts below make them.
+
 ```
-.venv\Scripts\python cable_check.py
-.venv\Scripts\python stop_check.py
-.venv\Scripts\python render_cable.py
-.venv\Scripts\python gif_cable.py
 .venv\Scripts\python export_prints.py
+.venv\Scripts\python export_steps.py
+.venv\Scripts\python overhang_check.py
+.venv\Scripts\python stop_check.py
+.venv\Scripts\python cable_check.py
 ```
 
-`cable_check.py` takes about 45 minutes and prints DONE when it finishes. The disc sizes, bracket sizes and housing route sit near the top of `cable.py`.
+`cable_check.py` takes about 15 minutes and prints DONE when it finishes. The disc sizes, the guessed steerer sizes, the bracket sizes and the housing route sit near the top of `cable.py`.
 
 | File | What it does |
 | --- | --- |
-| `cable.py` | Builds the discs, brackets, spacers, cables and housings |
-| `route_opt.py` | Searches for the shortest housing route clear of the bike. Its result is typed into `cable.py` |
-| `cable_check.py` | Measures every gap between the new parts and the bike from full left to full right |
+| `cable.py` | Builds the discs, brackets, spacers, cables, housings and the headset parts around the fork disc |
+| `export_prints.py` | Writes the five STL files to `step\print`, laid on the face they print on |
+| `export_steps.py` | Writes the same five parts as plain STEP files to `step\print_step`, which open in SolidWorks as parts |
+| `export_cable_step.py` | Writes `cable_parts.step`: every new part in place on the bike |
+| `overhang_check.py` | Lists every face of the print files steeper than 45° |
 | `stop_check.py` | Finds where the stop tab on the fork disc meets the fork bracket |
+| `cable_check.py` | Measures every gap between the new parts and the bike from full left to full right |
+| `clamp_estimate.py` | Bolt force and plastic stress for the fork disc clamp, by hand calculation |
+| `route_opt.py` | Searches for the shortest housing route clear of the bike. Its result is typed into `cable.py` |
 | `render_cable.py`, `gif_cable.py` | Pictures and GIFs of the cable steering. `gif_cable.py video` makes MP4s |
-| `export_prints.py`, `render_prints.py` | STL files of the printed parts, and a picture of them |
+| `render_prints.py`, `render_print_faces.py` | Pictures of the print files, the second with the face on the bed in blue |
+| `render_groove_section.py` | A section through both disc rims as printed |
+| `render_fork_clamp_bolts.py`, `render_bar_mount.py`, `render_anchor.py`, `render_print_review.py` | Close-ups of the fork disc bolts, the handlebar disc mount, the cable anchors and the fork end |
 | `cable_parts.step` | The new parts in place on the bike, to open in SolidWorks |
 
 ## Stopper for the bent rod
