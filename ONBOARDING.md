@@ -202,6 +202,26 @@ The 2024 files disagree on a few basics. Below is the answer we're working from 
 
 The subteam leads are also called squad leads, and they were chosen at the 2026-09-30 meeting. Any squad lead, or the project lead, can approve a pull request in any part of the repo. The whole team meets **Wednesdays, 6:30 to 7:30 pm, in the Electrium bay (workbay 1002)**. Design reviews and team decisions happen there. Subteam leads also meet the project lead briefly each week to raise blockers. The first team meeting was on 2026-09-23. Agendas and notes from 2026-09-30 on are in [docs/meetings/](docs/meetings/).
 
+### Design Records
+
+Every part or system of the bike gets one design record: a page in its own folder with what it is, why it has its shape, how to build it and how to test it. Write it in the shape of our issues, for example [#69](https://github.com/Electrium-Mobility/Bakfiets-F26/issues/69). Two plain sentences, one figure and about four short steps go on top. The full detail goes in collapsed `<details>` sections below, one for every topic. A new member, or an AI agent reading the repo, gets the idea from the top and finds every reason underneath. The [cable steering record](docs/steering/cable/README.md) is the fullest example.
+
+| Record | What it covers |
+| --- | --- |
+| [Steering overview](docs/steering/README.md) | The steering problem and the four designs side by side |
+| [Cable steering](docs/steering/cable/README.md) | The chosen steering: why, every part, assembly, tests and clearances |
+| [Cable steering print files](mechanical/print-2026/cable-steering/README.md) | The six print files, bolts and step by step assembly |
+| [Jackshaft](docs/steering/jackshaft/README.md), [stopper](docs/steering/stopper/README.md) and [U-joint](docs/steering/u-joint/README.md) | The steering designs set aside, kept for the reasons behind them |
+| [Rear light housing](mechanical/print-2026/rear-light/README.md) | The printed housing for the back light bar |
+| [LED strip desk test](docs/lights/strip-desk-test.md) | The first lights test on an ESP32-S3 |
+| [Brakes](docs/brakes/README.md) | What is known about the front and back brakes |
+| [Brake cut-off and throttle wiring](electrical/brake-cutoff.md) | How the brake levers and throttle connect to the motor controller |
+| [BMS, charger and charging port](electrical/bms-charging.md) | Pack 4's charging parts |
+| [Motor controller](electrical/motor-controller.md) | Research on the motor controller |
+| [Research images](docs/research/README.md) | Pictures from the team's research docs |
+
+Every file in the repo needs a link from a page you reach from the README or this page. Before a pull request, run `python docs/tools/check_links.py` ([the script](docs/tools/check_links.py)). It prints any broken links and every file still missing a link.
+
 **How work flows:** you claim a task by leaving a comment on its GitHub issue saying you're working on it. Nobody needs to assign you. Read the issue's comments first. If someone has already claimed it, pick another one or ask in your subteam channel to pair up. The Stage 1 issues (#8 and #12) are for everyone, so post there without claiming. You post a short update on your issue each week: what you did, what's next, and anything blocking you. Anyone can comment on a pull request, and a squad lead or the project lead approves it.
 
 ## Mechanical Onboarding

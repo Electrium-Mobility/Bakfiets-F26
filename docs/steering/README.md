@@ -20,7 +20,7 @@ The bike also has no steering stop. The CAD shows a welded strip with two rubber
 | --- | --- | --- |
 | [Stopper for the bent rod](stopper/README.md) | Keeps the bent rod and adds a milled aluminium stop on the head tube | Drawings ready. Measure the bike, then print a test fit |
 | [Jackshaft](jackshaft/README.md) | Two straight rods and a short turning shaft beside the front frame tube | Modelled and checked. The arms need a cleaner shape before building |
-| [Cable](cable/README.md) | Two discs joined by two brake cables, as on the Trek Fetch+ 4 | Being printed. The clamps went to the printer on 30 Nov. Measure the steerer before printing the fork disc. [Print files](../../mechanical/print-2026/cable-steering/README.md) |
+| [Cable](cable/README.md) | Two discs joined by two brake cables, as on the Trek Fetch+ 4 | Being printed. The fork bracket now prints as two pieces (30 Nov). Measure the steerer before printing the fork disc. [Design record](cable/README.md) and [print files](../../mechanical/print-2026/cable-steering/README.md) |
 | [U-joint shafts](u-joint/README.md) | Shafts and U-joints from the handlebar post to the fork | Fails as drawn. The joints would need to bend far past their rating |
 
 | Stopper for the bent rod | Jackshaft |
