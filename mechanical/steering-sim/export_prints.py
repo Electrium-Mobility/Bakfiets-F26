@@ -2,7 +2,7 @@
 plate in the orientation each one prints in without supports (27 Nov print review):
 - discs lie flat; the fork disc lies top face down, with its stop tab flush with that face;
 - both halves of the handlebar bracket lie on a side face (every piece spans the same 10 mm);
-- the fork bracket lies on the bottom face its clamp ring, base plate and uprights share;
+- both pieces of the fork bracket lie on the bottom face the clamp ring, base plate and uprights share;
 - the fork disc's clamp slit runs through the hub, disc and cap.
 Each file is checked closed and manifold, and the face on the plate is reported."""
 import os
@@ -38,10 +38,13 @@ upper = bb.cut(Box(big, big, big, align=None).moved(Location((-big / 2, -big / 2
 side_pl = Plane(origin=(0, 0, 0), x_dir=(0, 1, 0), z_dir=(-1, 0, 0))
 parts["handlebar bracket, lower"] = on_plate(side_pl.to_local_coords(lower))
 parts["handlebar bracket, clamp cap"] = on_plate(side_pl.to_local_coords(upper))
-# Fork bracket: ring, base plate and uprights share one bottom face, which goes on the plate
+# Fork bracket: two pieces split through the steering axis (30 Nov). Both lie on the bottom
+# face they share with the ring, base plate and uprights. The front half is the big one.
 fpl = K.fork_plane()
 up_pl = Plane(origin=tuple(K.FORK_POINT), x_dir=fpl.x_dir, z_dir=fpl.z_dir)
-parts["fork bracket"] = on_plate(up_pl.to_local_coords(p["fork bracket"]))
+front, back = sorted(p["fork bracket"].solids(), key=lambda s: -s.volume)
+parts["fork bracket, front"] = on_plate(up_pl.to_local_coords(front))
+parts["fork bracket, back cap"] = on_plate(up_pl.to_local_coords(back))
 
 if __name__ == "__main__":
     for name, shape in parts.items():

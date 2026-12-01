@@ -3,8 +3,8 @@ from underneath with the face on the plate in blue. views/print_faces.png"""
 import numpy as np
 import pyvista as pv
 pv.OFF_SCREEN = True
-files = ["handlebar disc", "fork disc", "handlebar bracket, lower", "handlebar bracket, clamp cap", "fork bracket"]
-p = pv.Plotter(off_screen=True, window_size=(2400, 1100), shape=(2, 5), border=False)
+files = ["handlebar disc", "fork disc", "handlebar bracket, lower", "handlebar bracket, clamp cap", "fork bracket, front", "fork bracket, back cap"]
+p = pv.Plotter(off_screen=True, window_size=(2880, 1100), shape=(2, len(files)), border=False)
 for i, n in enumerate(files):
     m = pv.read(f"step/print/{n}.stl").compute_normals(cell_normals=True, point_normals=False)
     cz = m.cell_centers().points[:, 2]

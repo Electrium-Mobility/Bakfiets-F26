@@ -325,20 +325,30 @@ def bar_bracket():
     return body
 
 
+FORK_SPLIT_GAP = 1.5        # gap between the two halves of the fork bracket ring; the bolts close it to grip the head tube
+FORK_LUG_Y = (26, 42)       # side lugs of the fork bracket ring, local y either side
+FORK_LUG_X = 7              # lugs reach 7 mm either side of the split, local x
+FORK_BOLT_Y = 35            # the two M6 x 25 bolts across the split, local y either side
+
+
 def fork_bracket():
-    """Clamp ring on the bare top of the head tube (one M6 pinch bolt at the back), a base
-    plate forward from it, and two uprights beside the fork disc that hold the stops 50 mm
-    out to each side. The ring, its bolt lug, the base plate and both uprights all start
-    from the same bottom face (42 mm up the axis), so the part prints flat on that face.
+    """Two-piece clamp ring on the bare top of the head tube, a base plate forward from it,
+    and two uprights beside the fork disc that hold the stops 50 mm out to each side.
+    The ring splits through the steering axis (local x = 0, 30 Nov: a closed ring cannot go
+    on past the headset cup), so the front half and the back cap go on from either side of
+    the head tube and two M6 bolts through side lugs close the 1.5 mm gap. Everything starts
+    from the same bottom face (42 mm up the axis), so both pieces print flat on that face.
     A chamfer fills the inside corner where an upright meets the base."""
     pl = fork_plane()
     lo, hi = FORK_BASE_BOTTOM, FORK_BASE_TOP
     body = pl * Cylinder(HEAD_TUBE_R + CLAMP_T, 18, align=None).moved(Location((0, 0, lo)))
     body = body.fuse(box_between((20, -50, lo), (68, 50, hi), pl))               # base plate
-    body = body.fuse(box_between((-38, -10, lo), (-26, 10, lo + 18), pl))        # clamp bolt lug
-    for s in (1, -1):                                                            # base plate into ring
+    for s in (1, -1):                                                            # side lugs for the split bolts
+        body = body.fuse(box_between((-FORK_LUG_X, min(s * FORK_LUG_Y[0], s * FORK_LUG_Y[1]), lo),
+                                     (FORK_LUG_X, max(s * FORK_LUG_Y[0], s * FORK_LUG_Y[1]), lo + 18), pl))
+    for s in (1, -1):                                                            # base plate into ring (stops below y 29, clear of the nut)
         body = body.fuse(prism(pl.from_local_coords((0, 0, lo)), pl.x_dir, pl.y_dir,
-                               [(20.5, s * 20), (20.5, s * 36), (8, s * 26)], hi - lo))
+                               [(20.5, s * 18), (20.5, s * 29), (8, s * 24)], hi - lo))
     yz = Plane(origin=tuple(pl.from_local_coords((68, 0, 0))), x_dir=tuple(pl.y_dir), z_dir=tuple(pl.x_dir))
     for s in (1, -1):
         body = body.fuse(box_between((46, min(s * 45, s * 50), lo), (68, max(s * 45, s * 50), FINGER_TOP), pl))
@@ -346,9 +356,11 @@ def fork_bracket():
         tri = Polygon((s * 45.5, hi - 0.5), (s * (45 - FINGER_CHAMFER - 0.5), hi - 0.5), (s * 45.5, hi + FINGER_CHAMFER + 0.5), align=None)
         body = body.fuse(extrude(yz * tri, amount=22, dir=tuple(-pl.x_dir)))   # dir given: the face normal flips with s
     body = body.cut(pl * Cylinder(HEAD_TUBE_R, 40, align=None).moved(Location((0, 0, 30))))
-    body = body.cut(box_between((-40, -1, lo - 2), (-HEAD_TUBE_R + 1, 1, lo + 20), pl))   # pinch slit at the back
-    a, b = pl.from_local_coords((-32, -15, lo + 9)), pl.from_local_coords((-32, 15, lo + 9))
-    body = body.cut(cyl_between(np.array([a.X, a.Y, a.Z]), np.array([b.X, b.Y, b.Z]), CLAMP_BOLT_D))   # M6 pinch bolt
+    g = FORK_SPLIT_GAP / 2
+    body = body.cut(box_between((-g, -60, lo - 2), (g, 60, lo + 20), pl))      # the split, through ring and lugs
+    for s in (1, -1):                                                            # M6 bolts across the split
+        a, b = pl.from_local_coords((-FORK_LUG_X - 1, s * FORK_BOLT_Y, lo + 9)), pl.from_local_coords((FORK_LUG_X + 1, s * FORK_BOLT_Y, lo + 9))
+        body = body.cut(cyl_between(np.array([a.X, a.Y, a.Z]), np.array([b.X, b.Y, b.Z]), CLAMP_BOLT_D))
     e = ends()
     for which in ("left", "right"):
         p, d = e[which]["fork_stop"], e[which]["fork_dir"]
