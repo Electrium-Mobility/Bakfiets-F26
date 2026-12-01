@@ -25,7 +25,7 @@ for ax, name in zip(axes, ("handlebar disc", "fork disc")):
     ax.set_ylim(-1, 21)
     ax.set_aspect("equal")
     ax.set_xlabel("distance from the disc centre (mm)")
-    ax.set_title(f"{name}, rim section as printed", family="serif", style="italic")
+    ax.set_title(f"{name} rim section as printed", family="serif", style="italic")
     ax.text(50.5, -0.8, "print bed", fontsize=9, color="#555555")
 axes[0].set_ylabel("height above the bed (mm)")
 fig.tight_layout()

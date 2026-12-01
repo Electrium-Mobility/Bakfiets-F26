@@ -60,8 +60,8 @@ The print files and the build steps are in [`mechanical/print-2026/cable-steerin
 | File | What it does |
 | --- | --- |
 | `cable.py` | Builds the discs, brackets, spacers, cables, housings and the headset parts around the fork disc |
-| `export_prints.py` | Writes the five STL files to `step\print`, laid on the face they print on |
-| `export_steps.py` | Writes the same five parts as plain STEP files to `step\print_step`, which open in SolidWorks as parts |
+| `export_prints.py` | Writes the six STL files to `step\print`, laid on the face they print on |
+| `export_steps.py` | Writes the same six parts as plain STEP files to `step\print_step`, which open in SolidWorks as parts |
 | `export_cable_step.py` | Writes `cable_parts.step`: every new part in place on the bike |
 | `overhang_check.py` | Lists every face of the print files steeper than 45° |
 | `stop_check.py` | Finds where the stop tab on the fork disc meets the fork bracket |
@@ -72,6 +72,10 @@ The print files and the build steps are in [`mechanical/print-2026/cable-steerin
 | `render_prints.py`, `render_print_faces.py` | Pictures of the print files, the second with the face on the bed in blue |
 | `render_groove_section.py` | A section through both disc rims as printed |
 | `render_fork_clamp_bolts.py`, `render_bar_mount.py`, `render_anchor.py`, `render_print_review.py` | Close-ups of the fork disc bolts, the handlebar disc mount, the cable anchors and the fork end |
+| `doc_views.py` | Labelled pictures for the [design page](../../docs/steering/cable/README.md) from several angles, and `mechanism.gif`, the whole mechanism turning on its own. Run `python doc_views.py [names]` |
+| `doc_figures.py` | The numbered assembly steps and the exploded GIFs on the design page |
+| `doc_drawings.py` | Drawings of the four printed parts with sizes |
+| `doc_label.py` | Draws the labels: white boxes, Ink Free text and arrows. It places the boxes itself so the arrows stay apart. It allows up to four labels a picture and refuses commas, colons and semicolons |
 | `cable_parts.step` | The new parts in place on the bike, to open in SolidWorks |
 
 ## Stopper for the bent rod

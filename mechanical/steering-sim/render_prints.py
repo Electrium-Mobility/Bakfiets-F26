@@ -2,7 +2,7 @@
 part (views/print_<name>.png, two views each) and one of all of them (views/print_parts.png)."""
 import pyvista as pv
 pv.OFF_SCREEN = True
-files = ["handlebar disc", "fork disc", "handlebar bracket, lower", "handlebar bracket, clamp cap", "fork bracket"]
+files = ["handlebar disc", "fork disc", "handlebar bracket, lower", "handlebar bracket, clamp cap", "fork bracket, front", "fork bracket, back cap"]
 
 
 def add(p, n):
@@ -28,7 +28,7 @@ for n in files:
     p.screenshot(f"views/print_{n.replace(', ', '_').replace(' ', '_')}.png")
     p.close()
 
-p = pv.Plotter(off_screen=True, window_size=(2100, 700), shape=(1, 5), border=False)
+p = pv.Plotter(off_screen=True, window_size=(2520, 700), shape=(1, len(files)), border=False)
 for i, n in enumerate(files):
     p.subplot(0, i)
     add(p, n)
