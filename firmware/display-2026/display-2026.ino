@@ -4,20 +4,18 @@
   VESC over CAN (TWAI) and show them on the screen. The ESP32 only reads.
   Board: ESP32-S3 (Tools > Board > ESP32S3 Dev Module). See firmware/README.md.
 
-  Screen version: ILI9341 colour TFT, 320 x 240, SPI.
-  Libraries: Adafruit GFX Library, Adafruit ILI9341, FastLED
+  Screen version: 4.0" ST7796S colour TFT, 480 x 320, SPI.
+  Libraries: GFX Library for Arduino (Moon On Our Nation), FastLED
  **************************************************************************/
 /**************************************************************************
   Electrium Mobility Bakfiets display
   Contributers: Patrick He, Kimberley Hoang, Alisa Wu, Saptarshi Bhattacherya
  **************************************************************************/
-#include <SPI.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_ILI9341.h>
+#include <Arduino_GFX_Library.h>
 #include <FastLED.h>
 #include "driver/twai.h"
 
-// ---------------- Screen (ILI9341, SPI) ----------------
+// ---------------- Screen (ST7796S, SPI) ----------------
 // Screen pin -> ESP32-S3 GPIO
 #define TFT_CLK   12   // SCK
 #define TFT_MOSI  11   // MOSI (data from ESP32 to screen)
@@ -26,10 +24,12 @@
 #define TFT_RST    8   // RST  (reset)
 // LED (backlight) -> 3.3V,  VCC -> 3.3V,  GND -> GND,  MISO not used
 
-Adafruit_ILI9341 tft(TFT_CS, TFT_DC, TFT_RST);   // uses the hardware SPI bus
+// SPI bus on our pins (DC, CS, SCK, MOSI, MISO not used), then the screen on that bus.
+Arduino_ESP32SPI tftBus(TFT_DC, TFT_CS, TFT_CLK, TFT_MOSI, GFX_NOT_DEFINED);
+Arduino_ST7796 tft(&tftBus, TFT_RST, 1 /* rotation: landscape */, false /* IPS */);
 
-#define TEXT_COLOR  ILI9341_WHITE
-#define BG_COLOR    ILI9341_BLACK
+#define TEXT_COLOR  0xFFFF   // white (RGB565)
+#define BG_COLOR    0x0000   // black (RGB565)
 
 #define LED_PIN     5   
 #define NUM_LEDS    125
@@ -153,13 +153,12 @@ uint8_t batteryPercent() {
 void setup() {
   Serial.begin(9600);
 
-  // Start the SPI bus on our chosen pins (SCK, MISO, MOSI, SS).
-  SPI.begin(TFT_CLK, -1, TFT_MOSI, TFT_CS);
-
-  tft.begin();
-  tft.setRotation(1);          // landscape: 320 wide, 240 tall
+  if (!tft.begin()) {
+    Serial.println(F("ST7796: failed to start"));
+  }
+  tft.setRotation(1);          // landscape: 480 wide, 320 tall
   tft.fillScreen(BG_COLOR);
-  Serial.println(F("ILI9341: started"));
+  Serial.println(F("ST7796: started"));
 
   FastLED.addLeds<WS2813, LED_PIN, GRB>(leds, NUM_LEDS); // Initialize FastLED
   FastLED.setBrightness(50); // Set the brightness of the LEDs (0-255)
@@ -175,27 +174,27 @@ void setup() {
 
 // Battery icon + percentage, top left
 void drawBattery(uint8_t percentage) {
-  int16_t batteryWidth = 118;
-  int16_t batteryHeight = 48;
-  int16_t batteryX = 10;
-  int16_t batteryY = 20;
+  int16_t batteryWidth = 177;
+  int16_t batteryHeight = 64;
+  int16_t batteryX = 15;
+  int16_t batteryY = 27;
 
-  int16_t innerWidth = batteryWidth - 8;
+  int16_t innerWidth = batteryWidth - 12;
   int16_t fillWidth = innerWidth * percentage / 100;
 
   // battery 
   tft.drawRect(batteryX, batteryY, batteryWidth, batteryHeight, TEXT_COLOR);
-  tft.fillRect(batteryX + batteryWidth, batteryY + 14, 6, batteryHeight - 28, TEXT_COLOR);
+  tft.fillRect(batteryX + batteryWidth, batteryY + 18, 9, batteryHeight - 36, TEXT_COLOR);
 
-  tft.fillRect(batteryX + 4, batteryY + 4, fillWidth, batteryHeight - 8, TEXT_COLOR);
-  tft.fillRect(batteryX + 4 + fillWidth, batteryY + 4, innerWidth - fillWidth, batteryHeight - 8, BG_COLOR);
+  tft.fillRect(batteryX + 6, batteryY + 6, fillWidth, batteryHeight - 12, TEXT_COLOR);
+  tft.fillRect(batteryX + 6 + fillWidth, batteryY + 6, innerWidth - fillWidth, batteryHeight - 12, BG_COLOR);
 
   // percentage
   char text[6];
   snprintf(text, sizeof(text), "%3u%%", percentage);
-  tft.setTextSize(3, 6);                    
+  tft.setTextSize(5, 8);                    
   tft.setTextColor(TEXT_COLOR, BG_COLOR);   
-  tft.setCursor(145, 20);
+  tft.setCursor(218, 27);
   tft.print(text);
 }
 
@@ -207,37 +206,38 @@ void drawSpeed(uint8_t speed) {
 
   char text[4];
   snprintf(text, sizeof(text), "%2u", speed);
-  tft.setTextSize(7, 15);                   
+  tft.setTextSize(11, 20);                   
   tft.setTextColor(TEXT_COLOR, BG_COLOR);
-  tft.setCursor(24, 108);
+  tft.setCursor(36, 144);
   tft.print(text);
 
-  tft.setTextSize(2, 5);                    
-  tft.setCursor(134, 130);
+  tft.setTextSize(3, 7);                    
+  tft.setCursor(201, 173);
   tft.print(F("KM"));
-  tft.setCursor(170, 165);
+  tft.setCursor(255, 220);
   tft.print(F("H"));
-  tft.drawLine(175, 150, 152, 185, TEXT_COLOR);
-  tft.drawLine(176, 150, 153, 185, TEXT_COLOR);  
+  tft.drawLine(262, 200, 228, 247, TEXT_COLOR);
+  tft.drawLine(263, 200, 229, 247, TEXT_COLOR);  
+  tft.drawLine(264, 200, 230, 247, TEXT_COLOR);  
 }
 
 // Power Assist (PA) level
 void drawLevel(uint8_t level) {
-  tft.setTextSize(4, 6);                    
+  tft.setTextSize(6, 8);                    
   tft.setTextColor(TEXT_COLOR, BG_COLOR);
-  tft.setCursor(258, 20);
+  tft.setCursor(387, 27);
   tft.print(F("PA"));
 
-  tft.setTextSize(4, 12);                   
-  tft.setCursor(270, 120);
+  tft.setTextSize(6, 16);                   
+  tft.setCursor(405, 160);
   tft.print(level);
 }
 
 // Shown when no CAN message has arrived for VESC_TIMEOUT_MS
 void drawNoVesc() {
-  tft.setTextSize(4);
+  tft.setTextSize(6, 5);
   tft.setTextColor(TEXT_COLOR, BG_COLOR);
-  tft.setCursor(20, 100);
+  tft.setCursor(30, 140);
   tft.print(F("no VESC"));
 }
 
@@ -271,7 +271,7 @@ void drawScreen() {
     tft.fillScreen(BG_COLOR);
 
     // Screen divider
-    tft.drawFastVLine(232, 10, 220, TEXT_COLOR);
+    tft.drawFastVLine(348, 13, 293, TEXT_COLOR);
 
     // PA Level
     uint8_t level = 5; // hard coded
