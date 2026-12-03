@@ -328,12 +328,13 @@ def bar_bracket():
 
 
 FORK_SPLIT_GAP = 1.5        # gap between the two halves of the fork bracket ring; the bolts close it to grip the head tube
-FORK_LUG_Y = (26, 44)       # side lugs of the fork bracket ring, local y either side (2 Dec: 42 -> 44, room round the nut pocket)
+FORK_LUG_Y = (26, 46)       # side lugs of the fork bracket ring, local y either side (3 Dec: 44 -> 46, room for the corner fillet)
 FORK_LUG_X = 7              # lugs reach 7 mm either side of the split, local x
-FORK_BOLT_Y = 36            # the two M6 x 25 bolts across the split, local y either side (2 Dec: 35 -> 36, the socket cleared the ring's curve)
+FORK_BOLT_Y = 38            # the two M6 x 25 bolts across the split, local y either side (3 Dec: 36 -> 38, so the washer clears the corner fillet)
+FORK_FILLETS = (2, 3, 2)    # 3 Dec: inside corner fillets, lug into ring, base brace into ring, nut notch corner
 FORK_BORE_GROW = 0.2        # 2 Dec: ring bore 0.4 mm bigger across (46.5), wall kept 5.8, so the ring goes on without force
 FORK_LUG_FRONT_X = 7        # front lugs reach 7 mm forward of the split (2 Dec: a captive nut pocket was tried and dropped, the bolt tip pushes the nut out)
-FORK_NUT_NOTCH = (19, 36, 28, 44)   # 2 Dec: notch in the base plate in front of each nut, local x 19 to 36, |y| 28 to 44, so a spanner or socket goes straight on
+FORK_NUT_NOTCH = (19, 36, 28, 52)   # notch in the base plate in front of each nut, local x 19 to 36, |y| 28 out through the side edge (3 Dec: was 44, which left a loose 6 mm strip), so a spanner or socket goes straight on
 STOP_DEG = 36               # 2 Dec: the fork disc's stop tab lands flat on a block here (it slipped past the upright's corner)
 STOP_BLOCK_R = (61.2, 72)   # block runs from 1.2 mm outside the disc rim out to here, along the tab's side
 STOP_BLOCK_BOTTOM = 89.8    # just under the tab (90.3), 0.9 mm above the upper cable (88.1 + 0.8)
@@ -387,7 +388,30 @@ def fork_bracket():
     for which in ("left", "right"):
         p, d = e[which]["fork_stop"], e[which]["fork_dir"]
         body = body.cut(cyl_between(p - d * (PLATE + 1), p + d, 3))
-    return body
+    # 3 Dec: round the sharp inside corners. The printed one-piece bracket cracked beside one.
+    # Corners in plan (x, |y|): lug side face into the ring, the base brace into the ring, the nut notch.
+    r_out = HEAD_TUBE_R + FORK_BORE_GROW + CLAMP_T
+    r_lug, r_brace, r_notch = FORK_FILLETS
+    targets = [(FORK_LUG_FRONT_X, np.sqrt(r_out ** 2 - FORK_LUG_FRONT_X ** 2), r_lug),
+               (-FORK_LUG_X, np.sqrt(r_out ** 2 - FORK_LUG_X ** 2), r_lug),
+               (13.0, 26.0, r_brace),        # brace edge (8, 24)-(20.5, 29) meets the ring outside
+               (FORK_NUT_NOTCH[1], FORK_NUT_NOTCH[2], r_notch)]
+    R = np.array([tuple(pl.x_dir), tuple(pl.y_dir), tuple(pl.z_dir)]); o = np.array(tuple(pl.origin))
+    out = []
+    for sol in body.solids():
+        by_r = {}
+        for e in sol.edges():
+            a = (np.array(tuple(e.start_point())) - o) @ R.T
+            b = (np.array(tuple(e.end_point())) - o) @ R.T
+            if np.linalg.norm((b - a)[:2]) > 0.01 or abs((b - a)[2]) < 1:
+                continue                                   # vertical edges only
+            for tx, ty, r in targets:
+                if abs(a[0] - tx) < 0.4 and abs(abs(a[1]) - ty) < 0.4:
+                    by_r.setdefault(r, []).append(e)
+        for r, es in by_r.items():
+            sol = sol.fillet(r, es)
+        out.append(sol)
+    return Compound(out)
 
 
 def bar_spacers(bar_deg):

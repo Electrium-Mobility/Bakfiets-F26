@@ -36,8 +36,8 @@ The other five parts are ready to print as they are. The one-piece fork bracket 
 | --- | --- | --- | --- |
 | `fork-disc.stl` | 125 x 120 x 21 | 178 cm³, about 226 g | Top face. The stop tab sits flush with it |
 | `handlebar-disc.stl` | 120 x 120 x 15 | 142 cm³, about 181 g | Bottom face |
-| `fork-bracket-front.stl` | 67 x 107 x 59 | 88 cm³, about 112 g | The flat bottom face, shared by the clamp ring and the uprights |
-| `fork-bracket-back-cap.stl` | 28 x 88 x 18 | 12 cm³, about 15 g | The flat bottom face |
+| `fork-bracket-front.stl` | 67 x 107 x 59 | 86 cm³, about 109 g | The flat bottom face, shared by the clamp ring and the uprights |
+| `fork-bracket-back-cap.stl` | 28 x 92 x 18 | 12 cm³, about 15 g | The flat bottom face |
 | `handlebar-bracket-lower.stl` | 126 x 81 x 10 | 38 cm³, about 48 g | A side face |
 | `handlebar-bracket-clamp-cap.stl` | 88 x 28 x 10 | 6 cm³, about 7 g | A side face |
 

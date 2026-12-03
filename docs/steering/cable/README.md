@@ -124,9 +124,10 @@ Why it has this shape:
 - A clamp ring grips the bare head tube below the headset cup. A base plate runs forward from the ring, and two uprights stand 90 mm apart beside the front of the fork disc. The cable holes sit in the uprights, 50 mm out on both sides of the disc centre line.
 - The ring splits through the steering axis into a front half and a back cap (30 Nov). The one-piece ring printed on 30 Nov cracked beside the base plate, after its slit was spread to get it onto the head tube. Two M6 x 25 hex bolts through side lugs close a 1.5 mm gap and grip the head tube.
 - The bore is 46.5 mm, 0.4 mm over the head tube, so the halves go on with no force and the bolts do all the gripping (2 Dec). The wall stays 5.8 mm.
-- Every bolt head and nut sits on a flat lug face. A notch in the base plate in front of each nut leaves 28 mm for a spanner or socket, and the heads behind have 40 mm.
+- Every bolt head and nut sits on a flat lug face. A notch in the base plate in front of each nut runs out through the side edge and leaves 28 mm for a spanner or socket, and the heads behind have 40 mm.
+- The inside corners where the lugs and the base brace meet the ring have 2 to 3 mm fillets, and so do the notch corners (3 Dec). The printed one-piece bracket cracked beside a sharp corner.
 - A stop block stands inside each upright, its face lined up with the side of the fork disc tab with the steering turned 36°. The tab lands flat on it, 4 mm deep and over its full 7 mm height. Before, only the tab's corner reached the upright, 1.4 mm from its back edge, and it slipped past on the bike.
-- Both pieces share one flat bottom face and print on it, 88.0 cm³ and 11.5 cm³.
+- Both pieces share one flat bottom face and print on it, 85.8 cm³ and 11.9 cm³.
 - A 16 mm chamfer fills the inside corner where an upright meets the base. Printed this way the layers run across the uprights, and the cable pull bends them across the layers, so the chamfers matter.
 
 ### Handlebar bracket
@@ -283,6 +284,7 @@ The cables pass through 3 mm holes in the stop plates by design, and the steerer
 - 30 Nov: the fork bracket ring splits in two with two M6 x 25 bolts, so it goes on past the headset cup.
 - 1 Dec: the fork disc clamp bolts sit on the flat faces of a lug, with no hex channels. The handlebar bracket bolts moved out to 36 mm from the centre so their heads and nuts sit flat.
 - 2 Dec: the printed one-piece fork bracket cracked, so the split version replaces it. Its bore grew 0.4 mm, a stop block inside each upright catches the fork disc tab with the steering turned 36°, and a notch in the base plate makes room for the nuts. Every bolt is a plain hex bolt.
+- 3 Dec: the nut notches run out through the side edge, which removes two loose strips of plate. The inside corners round the ring got fillets, and the fork bracket bolts moved out to 38 mm to clear them.
 
 </details>
 
