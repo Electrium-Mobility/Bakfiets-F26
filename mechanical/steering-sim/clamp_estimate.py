@@ -32,8 +32,15 @@ print(f"design per bolt with factor 2: {per_bolt:.0f} N")
 print(f"  M6 8.8 bolt: about 10000 N preload at 10 N m; this needs about {0.2 * per_bolt * 0.006:.1f} N m")
 washer = np.pi / 4 * (12 ** 2 - 6.4 ** 2)
 print(f"  under a 12 mm washer: {per_bolt / washer:.0f} MPa on the plastic (PLA yields about 50 to 60)")
-wall = K.CLAMP_FACE_Y - K.FORK_SLIT_W / 2      # plastic between the slit and a pocket
-L = 62 - 27                                  # pocket length along x
-arm = 6                                      # bolt to the wall's root at the pocket roof
+# Ring section behind the bore (1 Dec): the disc is cut back to a lug round the slit, so the
+# bolt pull bends the ring where it is thinnest, from the bore out to the filleted corner of
+# the cut. Plain beam, bolt force taken about the section's middle; the steerer pushing back
+# on the bore once it grips takes some of this, so it is on the high side.
+SEC_DEG, SEC_R = 151, 34.9           # from ring_section.py: thinnest section and how far it runs out
+t_sec = SEC_R - r_i
+mid = (r_i + SEC_R) / 2 * np.array([np.cos(np.radians(SEC_DEG)), np.sin(np.radians(SEC_DEG))])
+arm_sec = abs(np.mean(K.CLAMP_BOLT_X) - mid[0])     # bolts pull along y, so the arm runs along x
+z_sec = h * t_sec ** 2 / 6
+print(f"  ring section behind the bore: {t_sec:.1f} mm deep, {h:.0f} high, bolt line {arm_sec:.1f} mm from its middle")
 for f, name in ((service, "in use"), (per_bolt, "with factor 2")):
-    print(f"  wall beside the slit, {wall:.1f} mm thick: bending {6 * 2 * f * arm / (L * wall ** 2):.0f} MPa {name}")
+    print(f"    bending {2 * f * arm_sec / z_sec:.0f} MPa {name} (PETG yields about 45 to 50 printed, PLA 50 to 60)")

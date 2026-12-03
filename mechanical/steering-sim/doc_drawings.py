@@ -129,7 +129,9 @@ def ann_fork_bracket(a1, a2):
     o = to_fb(K.FORK_POINT)                     # steering axis, in the print frame
     z0 = to_fb(fpl.from_local_coords((0, 0, 42)))[2]
     ox = o[0]
-    leader(a1, (ox + K.HEAD_TUBE_R * 0.7, o[1] + K.HEAD_TUBE_R * 0.7), (ox, o[1]), "bore Ø46.1\nhead tube")
+    leader(a1, (ox + K.HEAD_TUBE_R * 0.7, o[1] + K.HEAD_TUBE_R * 0.7), (ox, o[1]), f"bore Ø{2 * (K.HEAD_TUBE_R + K.FORK_BORE_GROW):.1f}\nhead tube")
+    leader(a1, (ox + 47, o[1] + 47), (ox + 100, o[1] + 62), "stop block\nthe disc tab lands here")
+    leader(a1, (ox + 28, o[1] - 36), (ox + 30, o[1] - 75), "notch\nroom for the nut")
     dim(a1, (ox + 68, o[1] - 45), (ox + 68, o[1] + 45), "90 between\nthe uprights", off=(14, 0))
     dim(a1, (ox + 46, o[1] - 50), (ox + 68, o[1] - 50), "22", off=(0, -8))
     # 30 Nov: the ring splits through the steering axis, closed by two M6 x 25 across side lugs
