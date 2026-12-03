@@ -67,6 +67,8 @@ The print files and the build steps are in [`mechanical/print-2026/cable-steerin
 | `stop_check.py` | Finds where the stop tab on the fork disc meets the fork bracket |
 | `cable_check.py` | Measures every gap between the new parts and the bike from full left to full right |
 | `clamp_estimate.py` | Bolt force and plastic stress for the fork disc clamp, by hand calculation |
+| `ring_section.py` | Finds the thinnest part of the fork disc ring behind its bore |
+| `bolt_access_check.py` | Checks a washer, nut and spanner or socket fit on both ends of every bolt |
 | `route_opt.py` | Searches for the shortest housing route clear of the bike. Its result is typed into `cable.py` |
 | `render_cable.py`, `gif_cable.py` | Pictures and GIFs of the cable steering. `gif_cable.py video` makes MP4s |
 | `render_prints.py`, `render_print_faces.py` | Pictures of the print files, the second with the face on the bed in blue |

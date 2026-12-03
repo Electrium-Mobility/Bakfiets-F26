@@ -7,7 +7,7 @@ Coordinates are from the CAD: x forward, y to the left, z up, mm. Positions here
 riding straight; bar_deg and fork_deg turn the discs (positive = right turn).
 """
 import numpy as np
-from build123d import Cylinder, Plane, Location, Box, Spline, Circle, sweep, Compound, Vector, Align, Axis, Polygon, extrude, Cone
+from build123d import Cylinder, Plane, Location, Box, Spline, Circle, sweep, Compound, Vector, Align, Axis, Polygon, RegularPolygon, extrude, Cone
 from linkage import rotate, unit
 
 # Sizes (mm)
@@ -278,6 +278,8 @@ ARM_BOTTOM_Z = -61.2     # underside of the handlebar arm
 BAR_BRACKET_T = 10       # handlebar bracket thickness along x: plate, post, clamp ring and lugs alike
 FORK_BASE_BOTTOM, FORK_BASE_TOP = 42, 56   # fork bracket base plate, up the axis: bottom flush with the clamp ring's
 FINGER_CHAMFER = 16      # legs of the chamfer inside each upright (top 72 up the axis, under the 75.5 hub face)
+BAR_BOLT_Y = 36          # handlebar bracket clamp bolts, either side (1 Dec: at 31 the head and nut sat on the ring's curve, not flat on the lug)
+BAR_LUG_END = 44         # lugs run from the ring (y 26) out to here
 
 
 def prism(origin, u_dir, v_dir, pts, length):
@@ -314,11 +316,11 @@ def bar_bracket():
         # post into clamp ring: ends on the ring's outside, clear of the tube bore
         body = body.fuse(prism((x0, 0, 0), Y, (0, 0, 1), [(s * 11.5, -34), (s * 11.5, -24), (s * 20, -19.5)], BAR_BRACKET_T))
     for s in (1, -1):                                                            # clamp bolt lugs
-        body = body.fuse(box_between((x0, min(s * 26, s * 36), -4), (x1, max(s * 26, s * 36), 4)))
+        body = body.fuse(box_between((x0, min(s * 26, s * BAR_LUG_END), -4), (x1, max(s * 26, s * BAR_LUG_END), 4)))
     body = body.cut(ring_pl * Cylinder(MAIN_TUBE_R, BAR_BRACKET_T + 2, align=None).moved(Location((0, 0, -1))))
     xm = (x0 + x1) / 2
     for s in (1, -1):                                                            # M6 clamp bolts, vertical
-        body = body.cut(cyl_between(np.array([xm, s * 31, -10]), np.array([xm, s * 31, 10]), CLAMP_BOLT_D))
+        body = body.cut(cyl_between(np.array([xm, s * BAR_BOLT_Y, -10]), np.array([xm, s * BAR_BOLT_Y, 10]), CLAMP_BOLT_D))
     for which in ("left", "right"):                                              # cable holes
         p = e[which]["bar_stop"]
         body = body.cut(cyl_between(p - X * (BAR_BRACKET_T + 1), p + X, 3))
@@ -326,9 +328,16 @@ def bar_bracket():
 
 
 FORK_SPLIT_GAP = 1.5        # gap between the two halves of the fork bracket ring; the bolts close it to grip the head tube
-FORK_LUG_Y = (26, 42)       # side lugs of the fork bracket ring, local y either side
+FORK_LUG_Y = (26, 46)       # side lugs of the fork bracket ring, local y either side (3 Dec: 44 -> 46, room for the corner fillet)
 FORK_LUG_X = 7              # lugs reach 7 mm either side of the split, local x
-FORK_BOLT_Y = 35            # the two M6 x 25 bolts across the split, local y either side
+FORK_BOLT_Y = 38            # the two M6 x 25 bolts across the split, local y either side (3 Dec: 36 -> 38, so the washer clears the corner fillet)
+FORK_FILLETS = (2, 3, 2)    # 3 Dec: inside corner fillets, lug into ring, base brace into ring, nut notch corner
+FORK_BORE_GROW = 0.2        # 2 Dec: ring bore 0.4 mm bigger across (46.5), wall kept 5.8, so the ring goes on without force
+FORK_LUG_FRONT_X = 7        # front lugs reach 7 mm forward of the split (2 Dec: a captive nut pocket was tried and dropped, the bolt tip pushes the nut out)
+FORK_NUT_NOTCH = (19, 36, 28, 52)   # notch in the base plate in front of each nut, local x 19 to 36, |y| 28 out through the side edge (3 Dec: was 44, which left a loose 6 mm strip), so a spanner or socket goes straight on
+STOP_DEG = 36               # 2 Dec: the fork disc's stop tab lands flat on a block here (it slipped past the upright's corner)
+STOP_BLOCK_R = (61.2, 72)   # block runs from 1.2 mm outside the disc rim out to here, along the tab's side
+STOP_BLOCK_BOTTOM = 89.8    # just under the tab (90.3), 0.9 mm above the upper cable (88.1 + 0.8)
 
 
 def fork_bracket():
@@ -341,11 +350,11 @@ def fork_bracket():
     A chamfer fills the inside corner where an upright meets the base."""
     pl = fork_plane()
     lo, hi = FORK_BASE_BOTTOM, FORK_BASE_TOP
-    body = pl * Cylinder(HEAD_TUBE_R + CLAMP_T, 18, align=None).moved(Location((0, 0, lo)))
+    body = pl * Cylinder(HEAD_TUBE_R + FORK_BORE_GROW + CLAMP_T, 18, align=None).moved(Location((0, 0, lo)))
     body = body.fuse(box_between((20, -50, lo), (68, 50, hi), pl))               # base plate
     for s in (1, -1):                                                            # side lugs for the split bolts
         body = body.fuse(box_between((-FORK_LUG_X, min(s * FORK_LUG_Y[0], s * FORK_LUG_Y[1]), lo),
-                                     (FORK_LUG_X, max(s * FORK_LUG_Y[0], s * FORK_LUG_Y[1]), lo + 18), pl))
+                                     (FORK_LUG_FRONT_X, max(s * FORK_LUG_Y[0], s * FORK_LUG_Y[1]), lo + 18), pl))
     for s in (1, -1):                                                            # base plate into ring (stops below y 29, clear of the nut)
         body = body.fuse(prism(pl.from_local_coords((0, 0, lo)), pl.x_dir, pl.y_dir,
                                [(20.5, s * 18), (20.5, s * 29), (8, s * 24)], hi - lo))
@@ -355,17 +364,54 @@ def fork_bracket():
         # chamfer in the inside corner: a triangle in the (y, up) plane, run from x 68 back to 46
         tri = Polygon((s * 45.5, hi - 0.5), (s * (45 - FINGER_CHAMFER - 0.5), hi - 0.5), (s * 45.5, hi + FINGER_CHAMFER + 0.5), align=None)
         body = body.fuse(extrude(yz * tri, amount=22, dir=tuple(-pl.x_dir)))   # dir given: the face normal flips with s
-    body = body.cut(pl * Cylinder(HEAD_TUBE_R, 40, align=None).moved(Location((0, 0, 30))))
+    for s in (1, -1):
+        # steering stop block: its face lies along the side of the disc's stop tab at STOP_DEG, so the
+        # tab lands flat on it (r 61.2 to 65.4), not on the upright's corner. Full height, so it prints
+        # on the bed with no support, and it stays inside x 54 so the cable (x 58.6) passes clear.
+        t = np.radians(STOP_DEG)
+        u, n = np.array([np.cos(t), s * np.sin(t)]), np.array([-np.sin(t), s * np.cos(t)])
+        w = STOP_TAB_W / 2
+        pts = [STOP_BLOCK_R[0] * u + w * n, STOP_BLOCK_R[1] * u + w * n, STOP_BLOCK_R[1] * u + 2 * w * n, STOP_BLOCK_R[0] * u + 2 * w * n]
+        if s < 0:
+            pts = pts[::-1]
+        body = body.fuse(extrude(pl.offset(lo) * Polygon(*[tuple(p) for p in pts], align=None), amount=FINGER_TOP - lo, dir=tuple(pl.z_dir)))
+    body = body.cut(pl * Cylinder(HEAD_TUBE_R + FORK_BORE_GROW, 40, align=None).moved(Location((0, 0, 30))))
     g = FORK_SPLIT_GAP / 2
     body = body.cut(box_between((-g, -60, lo - 2), (g, 60, lo + 20), pl))      # the split, through ring and lugs
     for s in (1, -1):                                                            # M6 bolts across the split
-        a, b = pl.from_local_coords((-FORK_LUG_X - 1, s * FORK_BOLT_Y, lo + 9)), pl.from_local_coords((FORK_LUG_X + 1, s * FORK_BOLT_Y, lo + 9))
+        a, b = pl.from_local_coords((-FORK_LUG_X - 1, s * FORK_BOLT_Y, lo + 9)), pl.from_local_coords((FORK_LUG_FRONT_X + 1, s * FORK_BOLT_Y, lo + 9))
         body = body.cut(cyl_between(np.array([a.X, a.Y, a.Z]), np.array([b.X, b.Y, b.Z]), CLAMP_BOLT_D))
+        # room for the nut: notch in the base plate straight in front of it
+        nx0, nx1, ny0, ny1 = FORK_NUT_NOTCH
+        body = body.cut(box_between((nx0, min(s * ny0, s * ny1), lo - 1), (nx1, max(s * ny0, s * ny1), hi + 1), pl))
     e = ends()
     for which in ("left", "right"):
         p, d = e[which]["fork_stop"], e[which]["fork_dir"]
         body = body.cut(cyl_between(p - d * (PLATE + 1), p + d, 3))
-    return body
+    # 3 Dec: round the sharp inside corners. The printed one-piece bracket cracked beside one.
+    # Corners in plan (x, |y|): lug side face into the ring, the base brace into the ring, the nut notch.
+    r_out = HEAD_TUBE_R + FORK_BORE_GROW + CLAMP_T
+    r_lug, r_brace, r_notch = FORK_FILLETS
+    targets = [(FORK_LUG_FRONT_X, np.sqrt(r_out ** 2 - FORK_LUG_FRONT_X ** 2), r_lug),
+               (-FORK_LUG_X, np.sqrt(r_out ** 2 - FORK_LUG_X ** 2), r_lug),
+               (13.0, 26.0, r_brace),        # brace edge (8, 24)-(20.5, 29) meets the ring outside
+               (FORK_NUT_NOTCH[1], FORK_NUT_NOTCH[2], r_notch)]
+    R = np.array([tuple(pl.x_dir), tuple(pl.y_dir), tuple(pl.z_dir)]); o = np.array(tuple(pl.origin))
+    out = []
+    for sol in body.solids():
+        by_r = {}
+        for e in sol.edges():
+            a = (np.array(tuple(e.start_point())) - o) @ R.T
+            b = (np.array(tuple(e.end_point())) - o) @ R.T
+            if np.linalg.norm((b - a)[:2]) > 0.01 or abs((b - a)[2]) < 1:
+                continue                                   # vertical edges only
+            for tx, ty, r in targets:
+                if abs(a[0] - tx) < 0.4 and abs(abs(a[1]) - ty) < 0.4:
+                    by_r.setdefault(r, []).append(e)
+        for r, es in by_r.items():
+            sol = sol.fillet(r, es)
+        out.append(sol)
+    return Compound(out)
 
 
 def bar_spacers(bar_deg):
@@ -386,18 +432,18 @@ def bar_spacers(bar_deg):
 # bracket's uprights a little past 35 deg either way.
 CLAMP_BOLT_D = 6.4              # M6 clearance
 STOP_TAB_W = 14                 # stop tab width; it runs from the top plate's underside to the cap's top, 6 mm
-FORK_CAP_T = 3                  # layer on top of the fork disc, flush with the stop tab
+FORK_CAP_T = 4                  # layer on top of the fork disc, flush with the stop tab (1 Dec: 3 -> 4, disc 1 mm taller for a snugger fit)
 FORK_SLIT_W = 3                 # clamp slit through the whole fork disc; the bore needs only 1.3 mm of it to close
 FORK_BORE_CLEAR = 0.2           # radial clearance on the steerer (29.0 mm bore on a 28.6 mm steerer)
-CLAMP_BOLT_X = (-34, -48)       # two M6 clamp bolts across the slit, local x
+CLAMP_BOLT_X = (-41, -54)       # two M6 clamp bolts across the slit, local x (1 Dec: moved back from -34, -48 so more ring is left behind the bore; 13 mm apart for a socket)
 CLAMP_BOLT_UP = 10              # clamp bolts through the middle of the 20 mm disc
-CLAMP_FACE_Y = 14               # head and nut bear 14 mm either side of the slit (28 mm of plastic clamped, M6 x 35 or 40 with nut)
-HEAD_HOLE_D = 13                # counterbore from the rim for an M6 socket head on a 12 mm washer, and the hex key; 3.5 mm of plastic above and below
-NUT_AF = 10.4                   # hex channel for an M6 nut (10 mm across flats) from the other side of the rim
+CLAMP_FACE_Y = 14               # head and nut bear on the lug's open faces, 14 mm either side of the slit (28 mm of plastic clamped, M6 x 40 with nut)
+LUG_START_X = -30               # behind this (local x) the disc is cut away to the 28 mm lug round the slit (1 Dec: a nut in a deep channel could not be started)
+LUG_FILLET = 5                  # radius in the two inside corners where the lug meets the disc; the flat lug face starts 35 mm behind the axis
 EDGE_CHAMFER = 1                # chamfer on the bottom face's outer edge (1 mm: the lower groove's 45 deg wall ends 1.8 mm from that face)
 STOP_TAB_R = 65                 # how far the tab reaches from the steering axis: meets the bracket at 37.5 deg
-FORK_TOP = FORK_S + DISC_T / 2 + FORK_CAP_T   # fork disc top face, 96.3 up the axis
-FINGER_TOP = FORK_TOP + 4.7     # fork bracket uprights end here, 101
+FORK_TOP = FORK_S + DISC_T / 2 + FORK_CAP_T   # fork disc top face, 97.3 up the axis
+FINGER_TOP = 101.0             # fork bracket uprights end here (1 Dec: fixed, so the taller fork disc does not change the bracket; the tab tops out at 97.3)
 
 
 def fork_plane():
@@ -431,26 +477,24 @@ def fork_disc_cuts():
     cuts = box_between((-DISC_R - 2, -FORK_SLIT_W / 2, bot - 1), (-r_bore + 1, FORK_SLIT_W / 2, FORK_TOP + 1), pl)
     zb = bot + CLAMP_BOLT_UP
     y_dir = np.array(tuple(pl.y_dir))
+    # Behind the bore the disc is cut back to a lug 28 mm wide round the slit, so the bolt
+    # heads and nuts sit on open flat faces and a spanner holds the nut while the bolt turns.
+    # The cut's corner along the axis is rounded (LUG_FILLET), which leaves a fillet in the
+    # inside corner of the disc and takes the sharp notch out of the ring's thinnest section.
+    rf, y0 = LUG_FILLET, CLAMP_FACE_Y
+    for s in (1, -1):
+        def yb(a, b):
+            return min(s * a, s * b), max(s * a, s * b)
+        lo_y, hi_y = yb(y0, DISC_R + 2)
+        cuts = cuts.fuse(box_between((-DISC_R - 2, lo_y, bot - 1), (LUG_START_X - rf, hi_y, FORK_TOP + 1), pl))
+        lo_y, hi_y = yb(y0 + rf, DISC_R + 2)
+        cuts = cuts.fuse(box_between((-DISC_R - 2, lo_y, bot - 1), (LUG_START_X, hi_y, FORK_TOP + 1), pl))
+        cuts = cuts.fuse(pl * Cylinder(rf, FORK_TOP - bot + 2, align=None).moved(Location((LUG_START_X - rf, s * (y0 + rf), bot - 1))))
     for f in CLAMP_BOLT_X:
         def at(y):
             v = pl.from_local_coords((f, y, zb))
             return np.array([v.X, v.Y, v.Z])
-        # M6 clearance across the slit, then from the rim on the +y side a counterbore for the
-        # head and the hex key, and on the -y side a hex channel the nut slides down and
-        # cannot turn in. Both open out of the rim, so the bolt goes in straight from outside.
-        cuts = cuts.fuse(cyl_between(at(-CLAMP_FACE_Y - 1), at(CLAMP_FACE_Y + 1), CLAMP_BOLT_D))
-        cuts = cuts.fuse(cyl_between(at(CLAMP_FACE_Y), at(DISC_R + 5), HEAD_HOLE_D))
-        # teardrop top: the disc prints top face down, so "up" in the print is down the
-        # steering axis (local -z); 45 deg sides up to a 5 mm flat, so the hole needs no support
-        r = HEAD_HOLE_D / 2
-        w = r * (np.sqrt(2) - 1)
-        tip_pl = Plane(origin=tuple(at(CLAMP_FACE_Y)), x_dir=tuple(pl.x_dir), z_dir=tuple(y_dir))   # plane's v axis is local -z
-        tip = [(-r / np.sqrt(2), r / np.sqrt(2) - 0.3), (r / np.sqrt(2), r / np.sqrt(2) - 0.3), (w, r), (-w, r)]
-        cuts = cuts.fuse(extrude(tip_pl * Polygon(*tip, align=None), amount=DISC_R + 5 - CLAMP_FACE_Y, dir=tuple(y_dir)))
-        r_hex = NUT_AF / np.sqrt(3)                 # corner radius; corners point along x, flats face up and down
-        hex_pts = [(r_hex * np.cos(np.radians(a)), r_hex * np.sin(np.radians(a))) for a in range(0, 360, 60)]
-        hex_pl = Plane(origin=tuple(at(-CLAMP_FACE_Y)), x_dir=tuple(pl.x_dir), z_dir=tuple(-y_dir))
-        cuts = cuts.fuse(extrude(hex_pl * Polygon(*hex_pts, align=None), amount=DISC_R + 5 - CLAMP_FACE_Y, dir=tuple(-y_dir)))
+        cuts = cuts.fuse(cyl_between(at(-CLAMP_FACE_Y - 1), at(CLAMP_FACE_Y + 1), CLAMP_BOLT_D))   # M6 clearance across the slit
     edge = pl * Cylinder(DISC_R + 1, EDGE_CHAMFER + 1, align=None).moved(Location((0, 0, bot - 1)))
     edge = edge.cut(pl * Cone(DISC_R - EDGE_CHAMFER - 1, DISC_R + 1, EDGE_CHAMFER + 2, align=None).moved(Location((0, 0, bot - 1))))
     cuts = cuts.fuse(edge)

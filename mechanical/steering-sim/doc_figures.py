@@ -62,10 +62,11 @@ def fork_bolts():
     out = []
     for f in K.CLAMP_BOLT_X:
         f0 = K.CLAMP_FACE_Y
-        out.append(pv.Cylinder(center=L(f, f0 - 17.5 + 1.6, ZB), direction=Y_F, radius=3, height=35))
+        out.append(pv.Cylinder(center=L(f, f0 + 1.6 - 20, ZB), direction=Y_F, radius=3, height=40))
         out.append(pv.Cylinder(center=L(f, f0 + 0.8, ZB), direction=Y_F, radius=6, height=1.6))
         out.append(pv.Cylinder(center=L(f, f0 + 1.6 + 3, ZB), direction=Y_F, radius=5, height=6))
-        out.append(pv.Cylinder(center=L(f, -f0 - 2.5, ZB), direction=Y_F, radius=5.77, height=5, resolution=6))
+        out.append(pv.Cylinder(center=L(f, -f0 - 0.8, ZB), direction=Y_F, radius=6, height=1.6))
+        out.append(pv.Cylinder(center=L(f, -f0 - 1.6 - 2.5, ZB), direction=Y_F, radius=5.77, height=5, resolution=6))
     return out
 
 
@@ -286,9 +287,9 @@ def bar_exploded():
     xm = x1 - K.BAR_BRACKET_T / 2
     heads, nuts = [], []
     for s in (1, -1):
-        heads.append(pv.Cylinder(center=(xm, s * 31, -1), direction=(0, 0, 1), radius=3, height=20))
-        heads.append(pv.Cylinder(center=(xm, s * 31, 7), direction=(0, 0, 1), radius=5, height=6))
-        nuts.append(pv.Cylinder(center=(xm, s * 31, -6.5), direction=(0, 0, 1), radius=5.77, height=5, resolution=6))
+        heads.append(pv.Cylinder(center=(xm, s * K.BAR_BOLT_Y, -1), direction=(0, 0, 1), radius=3, height=20))
+        heads.append(pv.Cylinder(center=(xm, s * K.BAR_BOLT_Y, 7), direction=(0, 0, 1), radius=5, height=6))
+        nuts.append(pv.Cylinder(center=(xm, s * K.BAR_BOLT_Y, -6.5), direction=(0, 0, 1), radius=5.77, height=5, resolution=6))
     groups = [
         ([(MESH["bar disc"], colour("bar disc")), (MESH["bar spacers"], colour("bar spacers"))], -UP_B * 110),
         ([(b, GOLD) for b in bb[0::3] + bb[1::3]], -UP_B * 140),

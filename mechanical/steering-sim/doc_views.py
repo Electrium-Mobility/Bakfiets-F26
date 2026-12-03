@@ -113,13 +113,13 @@ def part_fork_disc():
     ])
     hx = [np.degrees(np.arccos(x / 60)) for x in K.CLAMP_BOLT_X]          # where the bolts meet the rim
     part_view("fork disc", "part-fork-disc-left", cam(c, Y_F * 1.0 + UP_F * 0.35 - X_F * 0.25, 300, UP_F), [
-        ([rim(60, d, ZB) for d in hx], None, "bolt heads\ngo in here"),
+        ([L(x, K.CLAMP_FACE_Y, ZB) for x in K.CLAMP_BOLT_X], None, "bolt heads\nsit on this face"),
         ([rim(58.4, 55, K.FORK_S + 3.3)], None, "upper groove\nleft cable"),
         ([rim(58.4, 75, K.FORK_S - 3.3)], None, "lower groove\nright cable"),
         ([L(64, 0, K.FORK_TOP - 2)], None, "stop tab"),
     ])
     part_view("fork disc", "part-fork-disc-right", cam(c, -Y_F * 1.0 + UP_F * 0.35 - X_F * 0.6, 300, UP_F), [
-        ([rim(60, -d, ZB) for d in hx], None, "nuts slide\nin here"),
+        ([L(x, -K.CLAMP_FACE_Y, ZB) for x in K.CLAMP_BOLT_X], None, "nuts sit\non this face"),
         ([L(-60, 0, K.FORK_S)], None, "slit"),
         ([rim(35, -130, K.FORK_TOP)], None, "print face\ngoes down on the bed"),     # top face, clear of the anchor holes (at -75 and 75 deg)
     ])
@@ -150,7 +150,7 @@ def part_fork_bracket():
         ([L(57, -47.5, 96)], None, "upright"),
         ([E["right"]["fork_stop"] - E["right"]["fork_dir"] * 2.5], None, "cable hole\nhousing stops here"),
         ([L(57, 38, 64)], None, "16 mm chamfer"),
-        ([L(45, 0, 56)], None, "base plate"),
+        ([L(47, -46, 100)], None, "stop block"),
     ])
     c = L(0, 0, 55)
     part_view("fork bracket", "part-fork-bracket-back", cam(c, -X_F * 1.0 + Y_F * 0.8 + UP_F * 0.8, 330, UP_F), [

@@ -19,7 +19,7 @@ The fork disc clamps the fork steerer, and its bore still comes from a guess. Li
 
 If a number differs from the guess, change it in `cable.py` and export the files again (see [Change a size](#change-a-size)). The fork disc grips about 1 mm of size difference, so a wrong steerer size means a reprint.
 
-The other five parts are ready to print as they are. The fork bracket sent to the printer on 30 Nov is the old one-piece version, which fits only with the headset cup off the head tube. Print `fork-bracket-front.stl` and `fork-bracket-back-cap.stl` in its place. Measured on 27 Nov and already in the model: head tube 46 mm, main tube 44 mm. The kickstand exists only in the CAD, so the handlebar disc has room below it.
+The other five parts are ready to print as they are. The one-piece fork bracket printed on 30 Nov cracked in its ring, so print `fork-bracket-front.stl` and `fork-bracket-back-cap.stl` in its place. Measured on 27 Nov and already in the model: head tube 46 mm, main tube 44 mm. The kickstand exists only in the CAD, so the handlebar disc has room below it.
 
 ## Files
 
@@ -34,18 +34,18 @@ The other five parts are ready to print as they are. The fork bracket sent to th
 
 | File | Size (mm) | Plastic | Face on the bed |
 | --- | --- | --- | --- |
-| `fork-disc.stl` | 125 x 120 x 20 | 183 cm³, about 230 g | Top face. The stop tab sits flush with it |
-| `handlebar-disc.stl` | 120 x 120 x 15 | 143 cm³, about 180 g | Bottom face |
-| `fork-bracket-front.stl` | 67 x 100 x 59 | 91 cm³, about 115 g | The flat bottom face, shared by the clamp ring and the uprights |
-| `fork-bracket-back-cap.stl` | 28 x 84 x 18 | 11 cm³, about 14 g | The flat bottom face |
-| `handlebar-bracket-lower.stl` | 126 x 81 x 10 | 37 cm³, about 50 g | A side face |
-| `handlebar-bracket-clamp-cap.stl` | 72 x 28 x 10 | 5 cm³, about 6 g | A side face |
+| `fork-disc.stl` | 125 x 120 x 21 | 178 cm³, about 226 g | Top face. The stop tab sits flush with it |
+| `handlebar-disc.stl` | 120 x 120 x 15 | 142 cm³, about 181 g | Bottom face |
+| `fork-bracket-front.stl` | 67 x 107 x 59 | 86 cm³, about 109 g | The flat bottom face, shared by the clamp ring and the uprights |
+| `fork-bracket-back-cap.stl` | 28 x 92 x 18 | 12 cm³, about 15 g | The flat bottom face |
+| `handlebar-bracket-lower.stl` | 126 x 81 x 10 | 38 cm³, about 48 g | A side face |
+| `handlebar-bracket-clamp-cap.stl` | 88 x 28 x 10 | 6 cm³, about 7 g | A side face |
 
 The masses assume full infill in PETG (1.27 g/cm³), so a normal print weighs less.
 
 - Use PETG, 0.2 mm layers, 4 walls and 40 % infill, with supports off.
 - Print every file the way it comes. All six already lie on their print face.
-- Every overhang leans 45° or less. The cable grooves have one square wall and one 45° wall, and the bolt channels in the fork disc have pointed or flat tops.
+- Every overhang leans 45° or less. The cable grooves have one square wall and one 45° wall. The only flat tops are short bridges over the bolt and cable holes.
 - Printed holes come out about 0.2 mm small. If the fork disc goes onto the steerer tight, sand or ream the bore.
 
 ![Section through both disc rims as printed. The grooves have a flat step below and a 45° wall above](../../../docs/steering/cable/images/groove-section.png)
@@ -54,11 +54,13 @@ The masses assume full infill in PETG (1.27 g/cm³), so a normal print weighs le
 
 | Part | Qty | Goes in |
 | --- | --- | --- |
-| M6 x 40 socket head bolt, class 8.8 | 4 | Fork disc clamp (2), handlebar disc to the handlebar arm (2) |
-| M6 x 25 socket head bolt, class 8.8 | 2 | Fork bracket split |
-| M6 x 20 socket head bolt, class 8.8 | 2 | Handlebar bracket clamp |
-| M6 nylon lock nut | 8 | One on every bolt |
-| M6 washer, 12 mm across | 14 | Under the bolt heads and nuts, and stacked 2.3 mm thick between the handlebar disc and the arm |
+| M6 x 40 hex bolt, class 8.8 | 4 | Fork disc clamp (2), handlebar disc to the handlebar arm (2) |
+| M6 x 25 hex bolt, class 8.8 | 2 | Fork bracket split |
+| M6 x 20 hex bolt, class 8.8 | 2 | Handlebar bracket clamp |
+| M6 hex nut | 8 | One on every bolt. Nylon lock nuts hold better if you have them |
+| M6 washer, 12 mm across | 18 | Under every bolt head and nut, and stacked 2.3 mm thick between the handlebar disc and the arm |
+
+Every bolt head and nut sits on a flat face with room for a 10 mm spanner or socket, so plain hex bolts work everywhere.
 
 Tighten the two fork disc clamp bolts to 3 to 3.5 N·m. Snug the rest to 2 to 3 N·m. Harder tightening crushes the plastic.
 
@@ -72,11 +74,11 @@ Set the handlebars and the front wheel straight ahead before fitting anything, a
 
 1. Undo the bolt in the black Zitto collar on top of the head tube and lift the collar off. Keep its top cap and the bolt through its middle.
 2. Slide the fork disc onto the steerer with the stop tab pointing forward, until it sits on the headset's top cover. Put the top cap on the disc and tighten its bolt until the fork turns freely with zero play in the headset.
-3. Drop an M6 nut into a hex channel on the rim of the disc. Push a washer and an M6 x 40 bolt into the round hole on the other side of the rim, through the slit and into the nut. Fit the second bolt the same way, then tighten both to 3 to 3.5 N·m with a long hex key.
+3. A lug 28 mm wide on the back of the disc holds the slit. Push an M6 x 40 bolt with a washer through the lug from the left side, across the slit, and put a washer and a nut on the right side. Fit the second bolt the same way, then tighten both to 3 to 3.5 N·m with two 10 mm spanners.
 
 ![The fork disc from the left with the holes for the bolt heads](../../../docs/steering/cable/images/part-fork-disc-left.png)
 
-4. Put the fork bracket front half round the front of the head tube below the cup, with the uprights on both sides of the disc's front edge. Put the back cap round the back. Push an M6 x 25 bolt with a washer through both lugs on the back cap side, put a washer and a nut on the front, and fit the second bolt the same way. Tighten both evenly to 2 to 3 N·m so the 1.5 mm gap closes the same amount on both sides.
+4. Put the fork bracket front half round the front of the head tube below the cup, with the uprights on both sides of the disc's front edge. Put the back cap round the back. The ring is 46.5 mm across, 0.4 mm over the head tube, so both halves go on by hand with no force. Push an M6 x 25 bolt with a washer through both lugs from the back cap side, and put a washer and a nut on the front. The notch in the base plate in front of the nut gives a spanner or socket room. Fit the second bolt the same way. Tighten both evenly to 2 to 3 N·m so the 1.5 mm gap closes the same amount on both sides.
 
 ![Fork bracket step with both halves bolted round the head tube](../../../docs/steering/cable/images/fork-step-5.png)
 
